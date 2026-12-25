@@ -48,7 +48,7 @@ function house(b, o, i) {
   }
   for (const s of [-1, 1]) { b.box(.08, H - .1, d - .2, { x: s * w / 2, y: base + H / 2, c: LIME }); b.box(.14, .85, d - .2, { x: s * w / 2, y: base + .55, c: 0x9a8f80, k: K.stone }); b.box(.12, .13, d, { x: s * w / 2, y: base + 1.45, c: wood, k: K.wood }); b.box(.62, .62, .05, { x: s * (w / 2 + .05), y: base + 1.72, z: .3, ry: PI / 2, c: 0xffd9a0, k: K.paper }); }
   b.box(w + .1, .1, .9, { y: base + .3, z: d / 2 + .42, c: 0x7a5534, k: K.wood, snow: .15 }); // 툇마루
-  const top = roof(b, { w, d, y: base + H + .28, rise: 1.75 + d * .1, over: 1.0, hip: i % 3 === 2 ? .999 : .42, lift: .5 }); void top;
+  roof(b, { w, d, y: base + H + .28, rise: 1.75 + d * .1, over: 1.0, hip: i % 3 === 2 ? .999 : .42, lift: .5 });
   if (i % 2 === 0) for (let k = 0; k < 4; k++) { const x = w / 2 + .95, z = -d / 2 + 1 + k * .55; const s = .34 + r() * .1; b.lathe([[.6 * s, 0], [s, .5 * s], [1.04 * s, 1.1 * s], [.7 * s, 1.75 * s], [.62 * s, 1.85 * s]], 10, { x, y: base + .08, z, c: 0x3b2418 }); b.lathe([[.76 * s, 0], [.72 * s, .12 * s], [.2 * s, .28 * s], [0, .36 * s]], 10, { x, y: base + .08 + 1.85 * s, z, c: 0x3b2418, snow: 1 }); } // 장독
   // 처마 밑 등과 복조리
   for (const s of [-1, 1]) { const x = s * (w / 2 - bw * .5); b.tube([[x, base + H + .1, d / 2 + .72], [x, base + H - .25, d / 2 + .72]], .012, 3, { c: 0x201510 }); lantern(b, x, base + H - .25, d / 2 + .72, .2, i % 2 ? 0xff5a30 : 0xffb050); }
@@ -114,7 +114,7 @@ const cells = (list, size) => { const m = {}; for (const p of list) (m[Math.floo
 
 export function makeVillage(scene) {
   const solid = material(), land = material({ TERRAIN: 1 }), leaf = needles(), reed = plume(), plain = depth(); const out = { lamps: [], update: [] }, add = m => { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); return m; };
-  const g = add(new T.Mesh(terrain(), land)); g.userData.big = 1; out.ground = g;
+  const g = add(new T.Mesh(terrain(), land)); out.ground = g;
   // 집은 두세 채씩 한 덩어리로 모은다. 화면 밖 덩어리는 그리지 않는다
   const chunk = (fn, shadow = true) => { const b = new Bag(); fn(b); const m = add(new T.Mesh(b.geo(), solid)); if (shadow) m.userData.shadow = plain; return m; };
   for (const ids of [[0, 1], [2, 3], [4, 5], [6, 7], [8], [9]]) chunk(b => { for (const i of ids) { const o = L.HOUSES[i]; out.lamps.push(...house(b, o, i)); if (i < 7) { gate(b, o); L.WALLS.slice(i * 4, i * 4 + 4).forEach(w => wall(b, w)); } } });
@@ -123,6 +123,6 @@ export function makeVillage(scene) {
   chunk(b => { Object.assign(out, elder(b)); }); out.lamps.push({ x: L.TREE.x, z: L.TREE.z + 2, i: 1.1, r: 9 }, { x: L.TREE.x + 2, z: L.TREE.z - 1.5, i: .9, r: 8 });
   const pf = material({ CARD: 1, SOLIDCARD: 1, SWAY: '.03' }, { side: T.DoubleSide, uniforms: { uCard: { value: leaf } } }), pd = depth(leaf); for (let k = 0; k < 3; k++) { const [w, f] = pineGeo(11 + k * 7); for (const list of cells(L.PINES.filter((_, i) => i % 3 === k), 60)) { add(inst(w, solid, list, plain)); add(inst(f, pf, list, pd)); } }
   const r = rng(3); for (let k = 0; k < 2; k++) { const b = new Bag(), a = r() * 9; b.ball(1, .8, .92, 14, { c: 0x77716a, k: K.rock, snow: .85, bump: (x, y, z) => 1 + .34 * (L.fbm(x * 1.4 + a + 5, z * 1.4 + y * 1.7 + a, 3) - .45) * 1.7 }); add(inst(b.geo(), solid, L.ROCKS.filter((_, i) => i % 2 === k), plain)); }
-  { const b = new Bag(); for (let k = 0; k < 3; k++) { const a = k * PI / 3; b.put([-.55 * Math.cos(a), 0, -.55 * Math.sin(a), .55 * Math.cos(a), 0, .55 * Math.sin(a), .6 * Math.cos(a), 1.75, .6 * Math.sin(a), -.6 * Math.cos(a), 1.75, -.6 * Math.sin(a)], [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1], [0, 1, 2, 0, 2, 3], { c: 0xe8d8b0 }); } const m = material({ CARD: 1, SOLIDCARD: 1, SWAY: '.13' }, { side: T.DoubleSide, uniforms: { uCard: { value: reed } } }), geo = b.geo(); for (const list of cells(L.REEDS, 40)) { const q = add(inst(geo, m, list)); q.userData.small = 1; } }
+  { const b = new Bag(); for (let k = 0; k < 3; k++) { const a = k * PI / 3; b.put([-.55 * Math.cos(a), 0, -.55 * Math.sin(a), .55 * Math.cos(a), 0, .55 * Math.sin(a), .6 * Math.cos(a), 1.75, .6 * Math.sin(a), -.6 * Math.cos(a), 1.75, -.6 * Math.sin(a)], [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1], [0, 1, 2, 0, 2, 3], { c: 0xe8d8b0 }); } const m = material({ CARD: 1, SOLIDCARD: 1, SWAY: '.13' }, { side: T.DoubleSide, uniforms: { uCard: { value: reed } } }), geo = b.geo(); for (const list of cells(L.REEDS, 40)) add(inst(geo, m, list)); }
   out.solid = solid; out.plain = plain; out.add = add; return out;
 }

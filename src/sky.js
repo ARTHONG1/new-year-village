@@ -25,11 +25,8 @@ const DOME = /* glsl */`
 ${SHARED}${SKYFN}
 varying vec3 vD;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-#ifdef RICH
-float cl(vec2 p){return texture2D(uNoise,p).r*.62+texture2D(uNoise,p*2.7+.17).r*.38;}
-#else
-float cl(vec2 p){return texture2D(uNoise,p).r;}
-#endif
+uniform float uRich;
+float cl(vec2 p){float a=texture2D(uNoise,p).r;return uRich<.5?a:a*.62+texture2D(uNoise,p*2.7+.17).r*.38;}
 void main(){
   vec3 d=normalize(vD),c=heaven(d);
   if(uStar>.01&&d.y>-.02){ /* 별: 정육면체 칸마다 하나 */
@@ -74,7 +71,7 @@ export function makeSky(scene) {
   dome.frustumCulled = false; dome.renderOrder = 50; scene.add(dome); // 다른 것을 다 그린 뒤 남은 자리만 칠한다
   const g = new T.PlaneGeometry(1700, 1200, 1, 1).rotateX(-Math.PI / 2); g.translate(0, 0, -640);
   const sea = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...U, ...SKY }, vertexShader: 'varying vec3 vP;void main(){vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: SEA, transparent: true, depthWrite: false })); sea.frustumCulled = false; sea.renderOrder = 60; scene.add(sea);
-  const rich = on => { const m = dome.material; if (!!m.defines.RICH === on) return; if (on) m.defines.RICH = 1; else delete m.defines.RICH; m.needsUpdate = true; };
+  const rich = on => { U.uRich.value = on ? 1 : 0; };
   return { dome, sea, rich };
 }
 const set = (u, a, k = 1) => u.value.set(a[0] * k, a[1] * k, a[2] * k);

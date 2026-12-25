@@ -3,7 +3,7 @@ import * as T from 'three';
 import { Bag, K } from './kit.js';
 import { material, bakeLamps } from './shade.js';
 import { lantern, WOOD, STONE } from './village.js';
-import { fromX, fromZ, SIZES, MAX } from './link.js';
+import { fromX, fromZ, toX, toZ, SIZES, MAX } from './link.js';
 import * as L from './land.js';
 
 const C1 = .25, PI = Math.PI, W = 0xffffff, SNOW = 0xf1f4fa;
@@ -41,6 +41,10 @@ export function makeDecor(world) {
   api.put = q => { if (api.list.length >= M) return null; const i = live(q), r = ITEMS[i.k].r * SCALE[i.size]; if (L.ground(i.x, i.z) < .1 || Math.hypot(i.x - L.TREE.x, i.z - L.TREE.z) < 2.4 || Math.hypot(i.x - L.SPAWN.x, i.z - L.SPAWN.z) < 1.1 || L.DECKS.some(d => L.outside(d, i.x, i.z) < r) || api.list.some(a => Math.hypot(a.x - i.x, a.z - i.z) < r + ITEMS[a.k].r * SCALE[a.size] + .1)) return null; const p = { x: i.x, z: i.z }; L.push(p); if (Math.hypot(p.x - i.x, p.z - i.z) > .25) return null; api.list.push(i); solid(); light(); return i; };
   api.drop = i => { api.list = api.list.filter(a => a !== i); solid(); light(); };
   api.paint = (i, tone) => { i.tone = tone; api.draw(); }; api.scale = (i, by) => { i.size = Math.min(SIZES - 1, Math.max(0, i.size + by)); solid(); light(); };
+  // 들고 옮기기. 들고 있는 동안에는 부딪히지 않고, 놓을 때 자리를 다시 따진다
+  let up = null; api.hold = i => { up = { i, was: [i.k, i.tone, i.qx, i.qz, i.turn, i.size] }; api.extra = api.extra.filter(e => e.item !== i); };
+  api.carry = (x, z, y) => { if (!up) return; Object.assign(up.i, { x, z, y }); api.draw(); };
+  api.settle = force => { if (!up) return null; const { i, was } = up; api.list = api.list.filter(a => a !== i); let n = api.put([i.k, i.tone, toX(i.x), toZ(i.z), i.turn, i.size]); if (!n && force) { n = live([i.k, i.tone, was[2], was[3], i.turn, was[5]]); api.list.push(n); solid(); light(); } if (!n) { api.list.push(i); solid(); api.extra = api.extra.filter(e => e.item !== i); return null; } up = null; return n; };
   api.near = (x, z, far = 1.9) => { let best = null, d = far; for (const i of api.list) { const e = Math.hypot(i.x - x, i.z - z) - ITEMS[i.k].r * SCALE[i.size]; if (e < d) { d = e; best = i; } } return best; };
   /** 선반에 놓을 작은 그림 */
   api.thumbs = (px = 160) => {

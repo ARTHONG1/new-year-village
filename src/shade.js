@@ -33,7 +33,7 @@ export function bakeLamps(lamps) {
 }
 
 const vec = () => ({ value: new T.Vector3() }), num = v => ({ value: v });
-export const U = { uTime: num(0), uKey: vec(), uKeyCol: vec(), uUp: vec(), uDown: vec(), uGlow: vec(), uGlowCol: vec(), uFogCool: vec(), uFogWarm: vec(), uFog: num(.0042), uExpo: num(1), uLampTex: num(lampTex), uGround: num(null), uNoise: num(null), uLampCol: { value: new T.Vector3(1.9, .86, .32) }, uWave: { value: new T.Vector4(0, 0, -20, 0) }, uLit: num(0), uShadow: num(null), uShadowMat: { value: new T.Matrix4() }, uShadowOn: num(0), uWind: num(1) };
+export const U = { uTime: num(0), uKey: vec(), uKeyCol: vec(), uUp: vec(), uDown: vec(), uGlow: vec(), uGlowCol: vec(), uFogCool: vec(), uFogWarm: vec(), uFog: num(.0042), uExpo: num(1), uLampTex: num(lampTex), uGround: num(null), uNoise: num(null), uLampCol: { value: new T.Vector3(1.9, .86, .32) }, uWave: { value: new T.Vector4(0, 0, -20, 0) }, uLit: num(0), uRich: num(1), uShadow: num(null), uShadowMat: { value: new T.Matrix4() }, uShadowOn: num(0), uWind: num(1) };
 export function initShade() { U.uNoise.value ??= noiseTexture(); U.uGround.value ??= groundTexture(); }
 
 const SHARED = /* glsl */`
@@ -109,11 +109,8 @@ uniform sampler2D uCard;
 #endif
 float shadow(vec3 p,vec3 n){
   if(uShadowOn<.5)return 1.;vec4 s=uShadowMat*vec4(p+n*.09+uKey*.12,1.);vec3 q=s.xyz*.5+.5;if(q.x<.01||q.x>.99||q.y<.01||q.y>.99||q.z>1.)return 1.;
-  #ifdef SOFT
+  if(uShadowOn<1.5)return texture(uShadow,q);
   float t=.00035,a=0.;a+=texture(uShadow,q+vec3(-t,-t*.6,0.));a+=texture(uShadow,q+vec3(t*.6,-t,0.));a+=texture(uShadow,q+vec3(t,t*.6,0.));a+=texture(uShadow,q+vec3(-t*.6,t,0.));return a*.25;
-  #else
-  return texture(uShadow,q);
-  #endif
 }
 void main(){
   vec3 n=normalize(vN),alb=vC.rgb,em=vec3(0.);float ao=1.,wrap=.12,lampK=1.,back=0.,cover=0.;vec3 view=normalize(cameraPosition-vP);
@@ -125,7 +122,7 @@ void main(){
   #else
   float al=clamp((tx.a-.42)/max(fwidth(tx.a),.0001)+.5,0.,1.);if(al<.02)discard;
   #endif
-  alb*=tx.rgb;wrap=.45;back=.5;if(dot(n,view)<0.&&vK<1.)n=n;
+  alb*=tx.rgb;wrap=.45;back=.5;
   #else
   if(!gl_FrontFacing)n=-n;
   #endif
@@ -187,7 +184,7 @@ void main(){
   gl_FragColor.a=al;
   #endif
 }`;
-export const live = []; // 화질을 바꿀 때 함께 고칠 재질
+export const live = []; // 만들어 둔 재질
 export function material(defines = {}, more = {}) { const { uniforms, ...rest } = more, m = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, ...uniforms }, defines, ...rest }); live.push(m); return m; }
 /** 그림자만 그리는 재질 */
 export const depth = (card, sway) => new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...(card ? { uCard: { value: card } } : {}) }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\ngl_Position=projectionMatrix*viewMatrix*modelMatrix*p;}', fragmentShader: card ? 'uniform sampler2D uCard;varying vec2 vUv;void main(){if(texture2D(uCard,vUv).a<.4)discard;gl_FragColor=vec4(1.);}' : 'void main(){gl_FragColor=vec4(1.);}' });
