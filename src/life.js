@@ -15,7 +15,7 @@ const tint = (g, list) => { g.setAttribute('aT1', new T.InstancedBufferAttribute
 /** 종을 치는 자리. 당목 옆에 선다 */
 export const STRIKE = { ...L.place(L.TOWER, 1.75, .62) }; STRIKE.ry = L.TOWER.ry - Math.PI / 2;
 /** 종 앞을 뺀 넓은 자리들. 장소 고르기에 나온다 */
-export const PLACES = [['마을 입구', L.SPAWN.x, L.SPAWN.z, L.SPAWN.ry], ['광장', 0, 12, Math.PI], ['소원나무', -4.6, -.6, -2.64], ['종각', ...(p => [p.x, p.z])(L.place(L.TOWER, 0, 4.4)), L.TOWER.ry + Math.PI], ['바닷가', -5, -27, Math.PI], ['해돋이 정자', ...(p => [p.x, p.z])(L.place(L.PAVILION, 0, 5)), L.PAVILION.ry + Math.PI]];
+export const PLACES = [['마을 입구', L.SPAWN.x, L.SPAWN.z, L.SPAWN.ry], ['광장', 0, 12, Math.PI], ['소원나무', -4.6, -.6, -2.64], ['종각', ...(p => [p.x, p.z])(L.place(L.TOWER, 0, 4.4)), L.TOWER.ry + Math.PI], ['놀이마당', 14.5, 3, Math.PI / 2], ['바닷가', -5, -27, Math.PI], ['해돋이 정자', ...(p => [p.x, p.z])(L.place(L.PAVILION, 0, 5)), L.PAVILION.ry + Math.PI]];
 
 export function makeLife(world) {
   const { scene, village } = world, spark = makeSpark(scene), snow = makeSnow(scene), o3 = new T.Object3D(), todo = []; let now = U.uTime.value, wave = -99, rung = 0;

@@ -210,3 +210,33 @@ test('잘못된 열쇠는 접속하지 않고, 실제 주소에서는 netTest가
   a.startNet('home'); sim.run(3500); assert.deepEqual([...sim.topics], ['arthong1/nyv1/home/1']);
   a.stopNet(); a.startNet('again'); sim.run(3500); assert.equal(a.NET.state, 'online'); assert.ok(sim.topics.has('arthong1/nyv1/again/1'));
 });
+
+// ── 놀이 ──
+const { start, press, tick, pack, swing, TUHO, JEGI, AIMS, PLAY } = await import('../src/play.js');
+const seenBy = (c, o) => c.REMOTE.find(r => r.alive && r.id === o.NET.id);
+test('놀이하는 모습이 같은 방 모두에게, 늦게 온 사람에게도 보이고 그만두면 사라진다', async t => {
+  const sim = simulate(t); const [a, b] = await sim.enter(2); sim.run(3500);
+  const s = start(TUHO, 7); s.phase = PLAY; const make = () => pack(s, a.NET.id); a.sharePlay(make); sim.run(200);
+  assert.equal(seenBy(b, a).play.game, TUHO); assert.equal(seenBy(b, a).play.shots.length, 0);
+  press(s); tick(s, .4); press(s); a.sharePlay(make); sim.run(200);
+  assert.deepEqual(seenBy(b, a).play.shots, s.shots); assert.equal(seenBy(b, a).play.score, s.score);
+  const [late] = await sim.enter(1); sim.run(6000); assert.deepEqual(seenBy(late, a).play.shots, s.shots, '늦게 온 사람');
+  a.sharePlay(null); sim.run(100); assert.equal(seenBy(b, a).play, null); assert.equal(seenBy(late, a).play, null); assert.equal(b.NET.count, 2, '사람은 남는다');
+});
+test('놀이 전송은 바뀌어도 초당 9번을 넘지 않고, 그대로면 1초에 한 번', async t => {
+  const sim = simulate(t); const [a, b] = await sim.enter(2); sim.me.speed = 0; sim.run(3500);
+  const s = start(JEGI, 1), make = () => pack(s, a.NET.id), count = () => sim.sockets[0].log.filter(x => x[0] === 0x30 && x.length - 4 - (PRE + 'home/1').length === 40).length;
+  a.sharePlay(make); sim.run(1000); let n = count(); sim.run(5000); assert.ok(count() - n <= 5);
+  n = count(); sim.run(5000, () => a.sharePlay(make)); assert.ok(count() - n <= 45, `${count() - n}`);
+  sim.sockets[0].bufferedAmount = 9000; n = count(); sim.run(2000); assert.equal(count(), n, '밀리면 쌓지 않는다'); assert.ok(b);
+});
+test('엉터리 놀이와 위치를 모르는 사람의 놀이는 버리고, 소식이 끊기면 지운다', async t => {
+  const sim = simulate(t); const [a] = await sim.enter(1); sim.run(3500); const s = sim.sockets[0], topic = PRE + 'home/1', good = pack(start(JEGI, 1), 31);
+  s.get(publishPacket(topic, good)); assert.equal(a.NET.count, 0);
+  s.get(publishPacket(topic, place(31))); const r = a.REMOTE.find(x => x.alive); assert.equal(r.play, null);
+  for (let i = 0; i < 300; i++) { const b = Uint8Array.from(good, (v, k) => k < 4 ? v : Math.random() * 256); s.get(publishPacket(topic, b)); }
+  const bad = good.slice(); bad[4] = 9; r.play = null; s.get(publishPacket(topic, bad)); assert.equal(r.play, null);
+  s.get(publishPacket(topic, good)); assert.equal(r.play.game, JEGI); sim.run(3700); assert.ok(r.alive); assert.equal(r.play, null);
+  s.get(publishPacket(topic, good)); s.get(publishPacket(topic, idBytes(31))); assert.equal(r.alive, false);
+  s.get(publishPacket(topic, place(31))); assert.equal(r.play, null, '다시 온 사람은 새로 시작한다');
+});

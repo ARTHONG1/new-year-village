@@ -1,16 +1,18 @@
 // 다른 방문자와 함께 걷기: 공개 MQTT 중계를 WebSocket으로 직접 쓴다. 가입도 전용 서버도 없다.
-// 누구나 엿듣고 보낼 수 있는 중계라서 글자는 보내는 길이 아예 없다. 오가는 것은 아래 네 가지뿐이고 전부 숫자다.
+// 누구나 엿듣고 보낼 수 있는 중계라서 글자는 보내는 길이 아예 없다. 오가는 것은 아래 여섯 가지뿐이고 전부 숫자다.
 //   위치 30바이트: id u32, x y z ry speed f32, look u32, nick u16
 //   신호 7바이트: id u32, 번호 u8, a u8, b u8 / 입장 대기 5바이트: id u32, 82 / 퇴장 4바이트: id u32
+//   놀이 40바이트: play.js의 pack. 바뀔 때마다, 그리고 1초마다 다시 보내서 늦게 온 사람도 본다 / 놀이 그만 5바이트: id u32, 83
+import { SIZE, unpack } from './play.js';
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const LOC = globalThis.location, QUERY = new URLSearchParams(LOC ? LOC.search : '');
 const PRE = LOC && ['localhost', '127.0.0.1'].includes(LOC.hostname) && QUERY.has('netTest') ? 'arthong1/nyvtest/' : 'arthong1/nyv1/';
-const ROOMS = 60, PROBE = 2300, LOST = 6000, SIGN_MS = 6000, STEP = 3; // STEP: 1m 걸을 때 늘어나는 걸음 위상(라디안)
+const ROOMS = 60, PROBE = 2300, LOST = 6000, REST = 3500, SIGN_MS = 6000, STEP = 3; // STEP: 1m 걸을 때 늘어나는 걸음 위상(라디안)
 export const CAP = 50;  // 한 방의 목표 정원 (본인 포함)
 export const MAXR = 60; // 동시에 그리는 다른 사람 수 (동시 입장 여유분)
 
 export const REMOTE = [];
-for (let i = 0; i < MAXR; i++) REMOTE.push({ alive: false, id: 0, x: 0, y: 0, z: 0, ry: 0, speed: 0, look: 0, nick: 0, phase: 0, sign: 0, signAt: -Infinity, fresh: false, tx: 0, ty: 0, tz: 0, try: 0, tspeed: 0, seen: 0, shown: false, s0: -Infinity, s1: -Infinity });
+for (let i = 0; i < MAXR; i++) REMOTE.push({ alive: false, id: 0, x: 0, y: 0, z: 0, ry: 0, speed: 0, look: 0, nick: 0, phase: 0, sign: 0, signAt: -Infinity, fresh: false, tx: 0, ty: 0, tz: 0, try: 0, tspeed: 0, seen: 0, shown: false, s0: -Infinity, s1: -Infinity, play: null, playAt: 0, playSeen: 0 });
 export const NET = { state: 'off', count: 0, room: 0, id: (Math.random() * 0xffffffff >>> 0) || 1 };
 
 // ── MQTT 3.1.1 패킷 ──
@@ -107,9 +109,10 @@ function onPacket(type, body) {
   if (!id || id === NET.id) return;
   if (n === 4) { ahead.delete(id); const r = find(id); if (r) r.alive = false; return; }
   if (!inRoom) return;
-  if (n === 5) { if (!joined && dv.getUint8(4) === 82) { heard = true; if (id < NET.id && ahead.size < CAP * ROOMS) ahead.add(id); } return; }
+  if (n === 5) { if (!joined && dv.getUint8(4) === 82) { heard = true; if (id < NET.id && ahead.size < CAP * ROOMS) ahead.add(id); } else if (dv.getUint8(4) === 83) { const r = find(id); if (r) r.play = null; } return; }
   if (n === 7) return gotSign(id, dv.getUint8(4), dv.getUint8(5), dv.getUint8(6));
-  if (n === 30) gotPlace(id, dv);
+  if (n === 30) return gotPlace(id, dv);
+  if (n === SIZE) gotPlay(id, body.subarray(at));
 }
 const EMPTY1 = Uint8Array.of(0); // 구독 QoS 0
 function find(id) { for (let i = 0; i < MAXR; i++) if (REMOTE[i].alive && REMOTE[i].id === id) return REMOTE[i]; return null; }
@@ -123,10 +126,24 @@ function gotPlace(id, dv) {
   if (!r) {
     for (let i = 0; i < MAXR; i++) { const q = REMOTE[i]; if (!q.alive) { r = q; break; } if (!r || q.seen < r.seen) r = q; }
     if (r.alive && now - r.seen < 3000) return; // 자리가 없으면 지금 있는 사람을 밀어내지 않는다
-    r.id = id; r.alive = r.fresh = true; r.shown = false; r.sign = 0; r.signAt = r.s0 = r.s1 = -Infinity; r.phase = 0;
+    r.id = id; r.alive = r.fresh = true; r.shown = false; r.sign = 0; r.signAt = r.s0 = r.s1 = -Infinity; r.phase = 0; r.play = null;
   }
   r.tx = x; r.ty = y; r.tz = z; r.try = ry; r.tspeed = speed; r.look = dv.getUint32(24, true); r.nick = dv.getUint16(28, true); r.seen = now;
   if (r.fresh || Math.abs(x - r.x) + Math.abs(z - r.z) > 12) { r.x = x; r.y = y; r.z = z; r.ry = ry; r.speed = speed; } // 처음이거나 멀리 옮겨 갔으면 미끄러지지 않는다
+}
+
+// ── 놀이 ──
+let playMake = null, playT = 0, playNew = false;
+function gotPlay(id, b) {
+  const r = find(id), v = r && unpack(b), now = performance.now(); if (!v) return; // 어디 있는지 모르는 사람의 놀이는 그릴 수 없다
+  const o = r.play;
+  if (!o || o.game !== v.game || o.phase !== v.phase || o.seq !== v.seq || o.act !== v.act) r.playAt = now - v.since * 1000; // 같은 동작을 다시 받은 것이면 시계를 흔들지 않는다
+  r.play = v; r.playSeen = now;
+}
+/** 내 놀이를 방에 보인다. make()는 보낼 때마다 불려 지금 모습 40바이트를 준다. 바뀔 때마다 다시 부르고, 끝나면 null */
+export function sharePlay(make) {
+  if (!make && playMake && joined && pubT && !asleep) send(pkt(0x30, roomTopic, ID, Uint8Array.of(83)));
+  playMake = make; playNew = !!make;
 }
 
 // ── 동작 신호 ──
@@ -213,6 +230,10 @@ export function netUpdate(dt, now, me, look, nick) {
         placeV.setUint32(24, look, true); placeV.setUint16(28, nick, true);
         send(place);
       }
+      if (playMake && pubT && now - playT >= (!playNew ? 1000 : NET.count >= 23 ? 250 : 120) && ws.bufferedAmount < 8192) {
+        const b = playMake(); playT = now; playNew = false;
+        if (b) send(pkt(0x30, roomTopic, b));
+      }
     }
   }
   const k = Math.min(1, dt * 7); let n = 0;
@@ -221,6 +242,7 @@ export function netUpdate(dt, now, me, look, nick) {
     if (now - r.seen > LOST) { r.alive = false; continue; }
     if (r.fresh) { if (r.shown) r.fresh = false; r.shown = true; } // 처음 보이는 한 프레임 동안만 true
     if (r.sign && now - r.signAt > SIGN_MS) r.sign = 0;
+    if (r.play && now - r.playSeen > REST) r.play = null;
     r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; r.z += (r.tz - r.z) * k;
     const d = r.try - r.ry; r.ry += Math.atan2(Math.sin(d), Math.cos(d)) * k;
     r.speed += (r.tspeed - r.speed) * k; r.phase += dt * r.speed * STEP;

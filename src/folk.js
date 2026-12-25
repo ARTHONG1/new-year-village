@@ -1,4 +1,6 @@
 // 한복 입은 사람들. 모두 한 덩어리로 그리고 팔다리는 그래픽 카드가 움직인다
+import { YUT, TUHO, JEGI, TOP, KITE, WAIT, END, LOSE, OUT, ACT } from './play.js';
+import { side } from './yard.js';
 import * as T from 'three';
 import { Bag, K } from './kit.js';
 import { material, depthFolk } from './shade.js';
@@ -58,6 +60,7 @@ function pose(o, now) {
   const v = o.speed || 0, k = Math.min(1, v / 2.6), run = S(3.4, 5.5, v), s = Math.sin(o.phase || 0), amp = (.62 + .34 * run) * k, idle = (1 - k) * Math.sin(now * 1.7 + (o.id || 0) * 1.3), { a, b, c } = P;
   a[0] = s * amp; a[1] = -s * amp; a[2] = -s * amp * .85 + idle * .03; a[3] = s * amp * .85 + idle * .03; b[0] = .16 + idle * .025 + run * .12; b[1] = b[0]; b[2] = .05 * k + .13 * run; b[3] = -.04 * run + idle * .02; c[0] = -Math.abs(Math.cos(o.phase || 0)) * (.028 + .03 * run) * k; c[1] = idle * .012; c[2] = 0;
   if (o.air > .02) { const q = Math.min(1, o.air); a[0] = mix(a[0], -.5, q); a[1] = mix(a[1], .35, q); b[0] = mix(b[0], .95, q); b[1] = mix(b[1], .95, q); }
+  if (o.play && o.play.phase !== WAIT) return playPose(o, now);
   const t = o.signAt != null ? now - o.signAt : 99, n = o.sign | 0; if (t < 0 || !(t < (LONG[n] || 0))) return P;
   if (n === 1) { const up = bump(0, .55, 1.25, 1.7, t), kneel = bump(.7, 1.25, 2.9, 3.6, t), low = bump(1.2, 1.75, 2.45, 3.0, t); a[0] = a[1] = kneel * 1.42; c[0] = kneel * .285; c[1] = kneel * .34; b[2] = kneel * .12 + low * 1.05; b[3] = low * .28; a[2] = a[3] = -(up * 1.95 + low * 2.05 + kneel * .35 * (1 - low)); b[0] = b[1] = .16 - .5 * Math.max(up, low); }
   else if (n === 2) { const u = bump(0, .25, 1.65, 2, t); b[1] = mix(b[1], 2.62 + Math.sin(t * 13) * .32, u); a[3] = mix(a[3], -.12, u); c[2] = 0; b[3] -= u * .08; }
@@ -69,7 +72,31 @@ function pose(o, now) {
 }
 const mix = (a, b, k) => a + (b - a) * k;
 
-export function makeFolk(world, max = 62) {
+/** 노는 몸짓. 기록의 마지막 동작과 지난 시간만으로 정해지므로 보는 사람마다 같다 */
+function playPose(o, now) {
+  const p = o.play, t = Math.max(0, now - o.playAt), { a, b, c } = P, end = p.phase === END, sway = Math.sin(now * 1.9 + (o.id || 0)); c[0] = c[1] = c[2] = 0; b[0] = b[1] = .16; b[2] = b[3] = 0; a[0] = a[1] = 0; a[2] = a[3] = sway * .03;
+  const lose = end && (p.game === YUT ? p.yut && (p.yut.p[side(o)].some(v => v !== OUT)) : p.flags & LOSE || p.act === ACT.drop || p.act === ACT.snap), happy = end && !lose ? S(.25, .6, t) : 0;
+  if (p.game === YUT) {
+    const y = p.yut, me = side(o), mine = y && y.turn === me && !end; a[0] = a[1] = 1.42; c[0] = .285; c[1] = .34; a[2] = a[3] = -.42 + sway * .02; b[2] = .1; b[3] = .1;
+    if (mine && y.stage === 0) { const shake = Math.sin(now * 9) * .1; a[2] = a[3] = -.85 + shake; b[0] = b[1] = -.2; }
+    if (y && y.ply && !y.move && y.by === me && t < 1) { const up = bump(0, .22, .4, .95, t); a[2] = a[3] = mix(-.5, -2.1, up); b[0] = b[1] = mix(-.15, .35, up); b[3] -= up * .3; }
+    if (y && y.move && y.move.side === me && t < 1.1) { const r = bump(0, .2, .7, 1.1, t); a[3] = mix(a[3], -1.25, r); b[2] += r * .42; }
+    if (y && t < 1.6 && t > .8 && !y.move && (y.bits === 0 || y.bits === 15) && y.by === me) { a[2] = a[3] = -2.7; b[0] = b[1] = .35 + Math.sin(now * 16) * .12; }
+  } else if (p.game === TUHO) {
+    const n = p.shots ? p.shots.length : 0, thrown = n ? bump(0, .1, .25, .6, t) : 0; a[3] = -1.5 - (n ? 1 - S(.5, .9, t) : 0) * .1 + sway * .03; a[3] = mix(a[3], -.95, thrown); b[2] = .04 + thrown * .2; a[0] = -.16; a[1] = .2; b[0] = .3;
+  } else if (p.game === JEGI) {
+    const k = Math.max(bump(p.T - .24, p.T - .03, p.T, p.T + .16, t), p.seq ? 1 - S(0, .24, t) : 0), f = Math.min(1, t / p.T); a[1] = -1.12 * k; a[0] = .06 * k; b[0] = b[1] = .62 + k * .3 + sway * .05; b[2] = k * .12; b[3] = .16 - Math.sin(f * 3.14) * .5; c[0] = -.03 * k;
+  } else if (p.game === TOP) {
+    const hit = [ACT.whip, ACT.best, ACT.tangle].includes(p.act) ? bump(0, .07, .2, .45, t) : 0; b[2] = .34 + hit * .2; b[3] = .12; a[3] = -1.05 - (1 - hit) * .35; b[1] = .12; a[0] = -.22; a[1] = .24; c[0] = .02;
+  } else if (p.game === KITE) {
+    const go = p.hold && !end ? Math.sin(now * 15) * .14 : Math.sin(now * 2) * .04; a[2] = -1.05 + go; a[3] = -1.05 - go; b[0] = b[1] = -.18; b[2] = -.08; b[3] = -.42; c[2] = p.side ? -p.side * .2 : 0;
+  }
+  if (happy) { a[2] = a[3] = mix(a[2], -2.75 + Math.sin(now * 8) * .16, happy); b[0] = b[1] = mix(b[0], .4, happy); b[3] = mix(b[3], -.15, happy); if (p.game !== YUT) c[0] = -Math.abs(Math.sin(now * 6)) * .1 * happy * (t < 4 ? 1 : 0); }
+  else if (lose) { const k = S(.3, .9, t); b[3] = mix(b[3], .34, k); b[2] = mix(b[2], .14, k); if (p.game !== YUT) a[2] = a[3] = mix(a[2], .02, k); }
+  return P;
+}
+
+export function makeFolk(world, max = 110) {
   const geo = bodyGeo(), mat = material({ FOLK: 1, TINT: 1 }), mesh = new T.InstancedMesh(geo, mat, max), at = (n, s) => { const a = new T.InstancedBufferAttribute(new Float32Array(max * s), s); a.setUsage(T.DynamicDrawUsage); geo.setAttribute(n, a); return a; };
   const A = at('aPa', 4), B = at('aPb', 4), C = at('aPc', 4), T1 = at('aT1', 3), T2 = at('aT2', 3), all = [A, B, C, T1, T2]; mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.userData.shadow = depthFolk(); world.scene.add(mesh); world.twin(mesh);
   const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1), col = new T.Color(), lin = (arr, i, hex) => { col.setHex(hex, T.LinearSRGBColorSpace); arr[i * 3] = col.r ** 2.2; arr[i * 3 + 1] = col.g ** 2.2; arr[i * 3 + 2] = col.b ** 2.2; };

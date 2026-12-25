@@ -121,7 +121,19 @@ export const sound = {
   /** 글이 드러나는 순간. 지금 울리는 화음에 맞춘다 */
   chime() { act('chime', .3, () => rise(72, 7).forEach((m, i) => note('glint', m, { vol: .24 - i * .02, wait: i * .06, x: -.3 + i * .1 }))); },
   firework(dist) { act('firework', .05, () => hit('fire' + (Math.random() * 3 | 0), { ...away(far(dist), 60), rate: some(.85, 1.15), x: some(-.5, .5) })); },
-  greet() { act('greet', .4, () => { const [a, , b] = rise(65, 3); note('pluck', a, { vol: .4 }); note('pluck', b, { vol: .46, wait: .16 }); hit('bells', { vol: .22, wait: .16 }); }); }
+  greet() { act('greet', .4, () => { const [a, , b] = rise(65, 3); note('pluck', a, { vol: .4 }); note('pluck', b, { vol: .46, wait: .16 }); hit('bells', { vol: .22, wait: .16 }); }); },
+  // 놀이 소리. v는 가까운 만큼
+  tick() { act('tick', .05, () => hit('tock', { vol: .5, rate: some(.97, 1.03) })); },
+  piece(v = 1) { act('piece', .06, () => hit('piece', { vol: .55 * v, rate: some(.93, 1.08) })); },
+  sticks(v = 1) { act('sticks', .2, () => hit('sticks', { vol: .85 * v, rate: some(.94, 1.06) })); },
+  throwing(v = 1) { act('throwing', .15, () => hit('throwing', { vol: .55 * v, rate: some(.92, 1.1) })); },
+  /** n이 0이면 바닥, 1이면 항아리, 2이면 항아리 귀 */
+  thunk(v = 1, n = 0) { act('thunk', .08, () => { hit(n ? 'potted' : 'thud', { vol: .75 * v, rate: n === 2 ? 1.18 : some(.95, 1.05) }); if (n) rise(n === 2 ? 79 : 74, n + 1).forEach((m, i) => note('glint', m, { vol: .2 * v, wait: .06 + i * .09 })); }); },
+  kick(v = 1, best) { act('kick', .1, () => { hit('kick', { vol: .7 * v, rate: some(.95, 1.07) }); if (best) note('glint', rise(84, 1)[0], { vol: .12 * v, wait: .02 }); }); },
+  whip(v = 1, kind = 5) { act('whip', .1, () => { hit(kind === 6 ? 'throwing' : 'whip', { vol: (kind === 6 ? .4 : .7) * v, rate: some(.94, 1.08) }); if (kind === 2) note('glint', rise(81, 1)[0], { vol: .12 * v, wait: .1 }); }); },
+  snap(v = 1) { act('snap', .3, () => hit('snap', { vol: .8 * v })); },
+  win(v = 1) { act('win', .4, () => { rise(65, 6).forEach((m, i) => note('pluck', m, { vol: (.36 + i * .03) * v, wait: i * .09, x: -.3 + i * .12 })); hit('drum', { vol: .5 * v, wait: .02 }); hit('bells', { vol: .4 * v, wait: .5 }); }); },
+  sigh() { act('sigh', .4, () => { const [a, b] = rise(53, 2); note('low', b, { vol: .4 }); note('low', a, { vol: .42, wait: .28 }); }); }
 };
 const wake = e => { if (!on || sound.playing || e?.target?.closest?.('#mute') || navigator.userActivation && !navigator.userActivation.isActive) return; sound.start(); };
 for (const t of ['pointerup', 'touchend', 'mousedown', 'click', 'keydown']) document.addEventListener(t, wake, { capture: true, passive: true });

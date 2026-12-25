@@ -14,7 +14,9 @@ import { PHRASES } from './words.js';
 import { makeWalker } from './step.js';
 import { sound } from './audio.js';
 import { encode, decode, tidy, letter, inked, chars, dear, tidyTown, newKey, toX, toZ, MAX } from './link.js';
-import { startNet, stopNet, netUpdate, sendSign, onSign, REMOTE, NET } from './net.js';
+import { startNet, stopNet, netUpdate, sendSign, onSign, sharePlay, REMOTE, NET } from './net.js';
+import { makeYard } from './yard.js';
+import { makeGame } from './game.js';
 
 const $ = id => document.getElementById(id), app = $('app'), host = $('stage'), { S, mix } = L, R = Math.random, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, coarse = matchMedia('(pointer:coarse)').matches; app.classList.toggle('touch', coarse);
@@ -28,7 +30,7 @@ const NIGHT = .08, HOME = [[0, 4, 9, 3, 6, 0], [1, 1, 5.5, 6.5, 12, 1], [3, 0, 3
 const BOONS = ['건강', '웃음', '재물', '용기', '사랑', '행운', '평안'], ADJ = ['설레는', '다정한', '씩씩한', '포근한', '느긋한', '반가운', '명랑한', '든든한', '수줍은', '부지런한', '엉뚱한', '의젓한', '상냥한', '당찬', '차분한', '신난'], WHO = ['까치', '양', '호랑이', '토끼', '다람쥐', '두루미', '거북', '사슴', '곰', '여우', '참새', '고양이', '강아지', '너구리', '부엉이', '수달'];
 const title = n => `${ADJ[n & 15]} ${WHO[n >> 4 & 15]}`;
 
-let world, folk, decor, life, scroll, flat = false, falls = 0, level = 1;
+let world, folk, decor, life, scroll, yard, game = null, flat = false, falls = 0, level = 1;
 let ready = false, late = false, pending = null; // 마을이 다 열렸는가, 그 전에 뒤로 갔는가, 열리면 할 일
 let screen = '', mode = '', settled = '', got = null, preview = false, link = '', dressed = '', shown = null, day = false;
 let draft = { to: '', from: '', text: '', wish: '' }, town = tidyTown(kept('town')), key = kept('key') || newKey(), look = kept('look') ?? pack({ top: R() * 8 | 0, low: R() * 8 | 0, hat: R() * 5 | 0, dress: R() * 2 | 0 }), nick = kept('nick') ?? R() * 256 | 0, myWish = kept('mywish') || '';
@@ -36,7 +38,7 @@ keep('key', key); keep('nick', nick); { const s = kept('draft'); if (s) ['to', '
 const me = makeWalker(host, $('stick')); me.look = look; let tm = NIGHT, now = 0;
 
 // ── 화면 ──
-const show = id => { screen = id; for (const l of document.querySelectorAll('.layer')) l.classList.toggle('on', l.id === id); app.dataset.at = id; me.on = id === 'town'; if (id !== 'town') { me.halt(); close(); } $('shot').classList.remove('on'); layout(); };
+const show = id => { game?.close(); game?.stop(); screen = id; for (const l of document.querySelectorAll('.layer')) l.classList.toggle('on', l.id === id); app.dataset.at = id; me.on = id === 'town'; if (id !== 'town') { me.halt(); close(); } $('shot').classList.remove('on'); layout(); };
 /** 잠깐 어두워진 사이에 자리를 옮긴다 */
 let cutting = 0; const cut = f => { if (calm || flat) { f(); return; } const t = ++cutting; $('veil').classList.add('on'); setTimeout(() => { if (t === cutting) { f(); requestAnimationFrame(() => requestAnimationFrame(() => $('veil').classList.remove('on'))); setTimeout(() => $('veil').classList.remove('on'), 400); } }, 230); };
 const toast = (s, sec = 3) => { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), sec * 1000); };
@@ -146,9 +148,9 @@ for (const [b, p] of [['go', 'where'], ['more', 'moves']]) $(b).onclick = () => 
 
 /** 지금 자리에서 할 수 있는 일 */
 const DO = {
-  sun: ['해돋이 보기', () => dawn(false)], card: ['카드 다시 보기', () => dawn(true)], bell: ['종 치기', ring], wish: ['소원 적기', wishing], bow: ['세배하기', () => sign(1)], put: ['내려놓기', () => $('move').click()]
-}; let doing = '';
-function todo() { const d = carry ? 'put' : L.outside(L.DECKS.find(o => Math.hypot(o.x - L.PAVILION.x, o.z - L.PAVILION.z) < 1), me.x, me.z) < 4 ? day ? 'card' : 'sun' : far(L.TOWER.x, L.TOWER.z) < 5.4 ? 'bell' : far(L.TREE.x, L.TREE.z) < 5.6 ? 'wish' : 'bow'; if (d !== doing) { doing = d; $('act').firstElementChild.textContent = DO[d][0]; $('act').classList.toggle('hot', d !== 'bow'); } }
+  sun: ['해돋이 보기', () => dawn(false)], card: ['카드 다시 보기', () => dawn(true)], bell: ['종 치기', ring], wish: ['소원 적기', wishing], play: ['놀이하기', () => game.open()], see: ['구경하기', () => game.watch(near)], join: ['함께 놀기', () => near?.play && game.begin(near.play.game, true)], bow: ['세배하기', () => sign(1)], put: ['내려놓기', () => $('move').click()]
+}; let doing = '', near = null;
+function todo() { near = mode === 'make' ? null : REMOTE.find(r => r.alive && r.play && far(r.x, r.z) < 4.6) ?? null; const d = carry ? 'put' : L.outside(L.DECKS.find(o => Math.hypot(o.x - L.PAVILION.x, o.z - L.PAVILION.z) < 1), me.x, me.z) < 4 ? day ? 'card' : 'sun' : far(L.TOWER.x, L.TOWER.z) < 5.4 ? 'bell' : far(L.TREE.x, L.TREE.z) < 5.6 ? 'wish' : near ? near.play.phase === 1 ? 'join' : 'see' : mode !== 'make' && far(L.MEADOW.x, L.MEADOW.z) < 11 ? 'play' : 'bow'; if (d !== doing) { doing = d; $('act').firstElementChild.textContent = DO[d][0]; $('act').classList.toggle('hot', d !== 'bow'); } }
 const act = () => { close(); DO[doing]?.[1](); }; $('act').onclick = act; $('hop').onclick = () => me.hop();
 addEventListener('keydown', e => { if (e.key === 'Escape') { close(); held(null); } if (me.on && !e.repeat && e.code === 'KeyE' && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA)$/.test(e.target?.tagName)) act(); });
 // 누른 단추에 초점이 남아 있으면 스페이스로 뛸 때 또 눌린다
@@ -166,7 +168,7 @@ function ground(cx, cy) { const r = host.getBoundingClientRect(), c = world.came
 me.tapped = (x, y) => {
   if (!me.on || $('where').classList.contains('on') || $('moves').classList.contains('on')) return close(); const g = ground(x, y);
   if (mode === 'make' && !carry && g) { const i = decor.near(g.x, g.z, .55); if (i) return held(i); if (sel) held(null); }
-  const pal = people.find(o => o !== me && (screenAt(o, .8), spot.ok) && Math.hypot(spot.x - x, spot.y - y) < 46 && far(o.x, o.z) < 12); if (pal) { me.ry = Math.atan2(pal.x - me.x, pal.z - me.z); if (sign(3)) say(me, LINE + '!', .3); return; }
+  const pal = people.find(o => o !== me && (screenAt(o, .8), spot.ok) && Math.hypot(spot.x - x, spot.y - y) < 46 && far(o.x, o.z) < (o.r?.play ? 45 : 12)); if (pal?.r?.play) return game.watch(pal.r); if (pal) { me.ry = Math.atan2(pal.x - me.x, pal.z - me.z); if (sign(3)) say(me, LINE + '!', .3); return; }
   if (g) { me.walkTo(g.x, g.z); life.spark.gold(g.x, g.y + .1, g.z, 7, .35); }
 };
 me.step = () => sound.step(L.DECKS.some(o => L.outside(o, me.x, me.z) <= 0) ? 'wood' : L.path(me.x, me.z).d < 1.6 ? 'stone' : 'snow'); me.jumped = () => sound.jump(); me.landed = () => { sound.land(); if (LEVELS[world.level].rich) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; life.spark.one(me.x + Math.cos(a) * .2, me.y + .06, me.z + Math.sin(a) * .2, Math.cos(a) * 1.1, .5, Math.sin(a) * 1.1, .5, 1.6, .09, .34, .36, .42, 0); } };
@@ -193,7 +195,7 @@ function say(o, text, wait = 0) { const t = talks.find(q => q.o === o) ?? talks.
 const hide = q => { if (q.vis) { q.vis = false; q.el.style.visibility = 'hidden'; } }, pin = (q, x, y) => { x = Math.min(host.clientWidth - q.w / 2 - 6, Math.max(q.w / 2 + 6, x)); q.el.style.transform = `translate(${Math.round(x - q.w / 2)}px,${Math.round(y)}px)`; if (!q.vis) { q.vis = true; q.el.style.visibility = 'visible'; } };
 function overlay() {
   const on = screen === 'town'; for (const q of talks) { if (q.o && (now > q.until || !on)) q.o = null; if (!q.o || now < q.from || far(q.o.x, q.o.z) > 22 || !screenAt(q.o, 1.78).ok) { hide(q); continue; } pin(q, spot.x, spot.y - 34); }
-  let n = 0; if (on) for (const r of REMOTE) { if (n >= tags.length) break; if (!r.alive || far(r.x, r.z) > 15 || talks.some(q => q.o === r) || !screenAt(r, 1.72).ok) continue; const q = tags[n++], s = title(r.nick); if (q.text !== s) { q.el.textContent = q.text = s; q.w = q.el.offsetWidth; } pin(q, spot.x, spot.y - 18); } for (; n < tags.length; n++) hide(tags[n]);
+  let n = 0; if (on) for (const r of REMOTE) { if (n >= tags.length) break; if (!r.alive || r === game.eye || far(r.x, r.z) > (r.play ? 48 : 15) || talks.some(q => q.o === r || q.o && q.o.r === r) || !screenAt(r, 1.72).ok) continue; const q = tags[n++], s = r.play ? `${title(r.nick)} · ${game.label(r)}` : title(r.nick); if (q.text !== s) { q.el.textContent = q.text = s; q.w = q.el.offsetWidth; } pin(q, spot.x, spot.y - 18); } for (; n < tags.length; n++) hide(tags[n]);
 }
 
 // ── 해돋이와 카드 ──
@@ -226,7 +228,7 @@ const start = () => { preview = false; got = null; move('look', () => cut(() => 
 const LEAD = '한마디 적어 링크로 보내세요.<br>받은 사람은 누르면 바로 볼 수 있어요.';
 /** 한복과 마을은 건너뛰고 글부터 쓴다 */
 const quick = () => { preview = false; got = null; move('write', write); };
-$('quick').onclick = quick; $('start').onclick = when(start); $('reply').onclick = () => preview ? move('done', done) : quick(); $('roam').onclick = when(() => move('free', () => cut(() => enter('free'))));
+$('quick').onclick = quick; $('start').onclick = when(start); $('folk').onclick = when(() => move('free', () => cut(() => { enter('free'); me.put(...YARD); game.open(); }))); $('fun').onclick = () => { close(); game.open(); }; $('reply').onclick = () => preview ? move('done', done) : quick(); $('roam').onclick = when(() => move('free', () => cut(() => enter('free'))));
 $('edit').onclick = () => move('write', write); $('redo').onclick = when(() => move('make', () => cut(() => enter('make'))));
 $('peek').onclick = () => move('peek', peek); function peek() { preview = true; arrive({ ...draft, wish: inked(draft.wish) ? draft.wish : '', look, town, key }); }
 const visit = then => when(() => move('visit', () => cut(() => { enter('visit'); then?.(); }), preview ? '' : location.hash)); $('enter').onclick = visit(); $('rise').onclick = visit(() => dawn(false));
@@ -270,7 +272,7 @@ const P = new T.Vector3(), Q = new T.Vector3(), from = new T.Vector3(), fromQ = 
 const ghosts = REMOTE.map((r, i) => ({ id: i, r }));
 function aim(dt) {
   const w = now * (calm ? 0 : .12); if (screen !== was) { if (screen === 'dawn' && was === 'town') { from.copy(world.camera.position); fromQ.copy(look3); blend = 1; } else blend = 0; was = screen; }
-  if (screen === 'town') me.view(P, Q, dt);
+  if (screen === 'town') game.on ? game.view(P, Q, dt) : me.view(P, Q, dt);
   else if (screen === 'look' || screen === 'done') { const g = L.floor(0, 6), d = wide() ? 3.9 : screen === 'done' ? 4.4 : 3.7; P.set(0, g + 1.25, 6 + d); Q.set(0, g + .74, 6); }
   else if (screen === 'dawn' || screen === 'read') { const e = Math.min(16, now - D.at), a = deck(0, mix(2.1, .9, S(0, 12, e))), y = L.PAVILION.deck + 1.62; P.set(a.x, y, a.z); Q.set(a.x + Math.sin(L.EAST) * 10, y + .55, a.z + Math.cos(L.EAST) * 10); }
   else if (screen === 'mail') { P.set(1 + Math.sin(w) * .8, L.ground(1, 74) + 2.3, 74); Q.set(0, L.ground(0, 50) + 3.4, 50); }
@@ -289,7 +291,7 @@ let ambient = 9, resting = 0; function frame(t) {
   try { tick(dt, t); world.render(); } catch (e) { if (!frame.told) { frame.told = 1; console.error(e); } }
 }
 function tick(dt, t) {
-  me.still = me.sign !== 2 && me.sign !== 3 && busy(); me.update(dt, decor.extra);
+  me.still = me.sign !== 2 && me.sign !== 3 && busy(); me.update(dt, decor.extra); game.update(dt); me.play = game.play; if (me.play) me.playAt = now - me.play.since;
   if (screen === 'town') {
     todo(); rung(); if (day && tm < 1) tm = Math.min(1, tm + dt * .05); if (carry) { const [x, z] = front(1.5 + ITEMS[sel.k].r * SCALE[sel.size]); decor.carry(x, z, me.y + .25); }
     const n = life.pick(me); if (n) { sound.pouch(); toast(n < 7 ? `복주머니 ${n} / 7 · ${BOONS[n - 1]}복을 받았어요.` : '일곱 가지 복을 모두 모았어요!', 3.4); me.sign = 2; me.signAt = now; if (n === 7) for (let i = 0; i < 6; i++) life.later(.4 + i * .55, () => shoot(me, me.yaw + Math.PI + (R() - .5), R() * 256 | 0, i % 3)); }
@@ -302,22 +304,29 @@ function tick(dt, t) {
   else if (screen === 'write') { if (room) scroll.play(9, true); else scroll.hide(); }
   lead.update(dt); life.walkers(dt, screen === 'town' ? me : null, decor.extra, (c, s) => say(c, s)); if (mode && mode !== 'make' && !flat) netUpdate(dt, t, me, look, nick);
   people.length = 0; if (screen !== 'home' && screen !== 'mail' && screen !== 'write') people.push(me); if (lead.on) people.push(lead); if (screen !== 'look' && screen !== 'done') people.push(...life.crowd);
-  if (mode === 'visit' || mode === 'free') for (const g of ghosts) { const r = g.r; if (!r.alive) continue; g.x = r.x; g.y = r.y; g.z = r.z; g.ry = r.ry; g.speed = r.speed; g.phase = r.phase; g.look = r.look; g.sign = r.sign; g.signAt = now - (performance.now() - r.signAt) / 1000; people.push(g); if (r.fresh && screen === 'town' && NET.count) hello(r); }
-  const n = NET.count; if (n !== tick.n) { tick.n = n; $('people').textContent = n ? `함께 걷는 사람 ${n}명` : ''; }
-  folk.draw(people, now); setTime(tm); aim(dt); world.focus.set(mix(P.x, Q.x, .5), P.y, mix(P.z, Q.z, .5)); if (screen === 'town') world.focus.set(me.x - Math.sin(me.yaw) * 6, me.y, me.z - Math.cos(me.yaw) * 6); life.update(dt, fires); overlay();
+  if (mode === 'visit' || mode === 'free') for (const g of ghosts) { const r = g.r; if (!r.alive) continue; g.x = r.x; g.y = r.y; g.z = r.z; g.ry = r.ry; g.speed = r.speed; g.phase = r.phase; g.look = r.look; g.sign = r.sign; g.signAt = now - (performance.now() - r.signAt) / 1000; g.play = game.ghost(r); g.playAt = g.play === r.play ? now - (performance.now() - r.playAt) / 1000 : me.playAt; r.memo = g.memo; people.push(g); if (r.fresh && screen === 'town' && NET.count) hello(r); }
+  let busyN = 0; for (const r of REMOTE) if (r.alive && r.play) busyN++; const n = NET.count, key = n * 100 + busyN; if (key !== tick.n) { tick.n = key; $('people').textContent = n ? `함께 걷는 사람 ${n}명${busyN ? `, 노는 사람 ${busyN}명` : ''}` : ''; }
+  for (let i = people.length; i--;) if (yard.hasRival(people[i])) people.push(yard.rival(people[i])); // 마을 사람과 두는 윷
+  folk.draw(people, now); yard.draw(people, now); setTime(tm); aim(dt); world.focus.set(mix(P.x, Q.x, .5), P.y, mix(P.z, Q.z, .5)); if (screen === 'town') { const o = game.eye ?? (game.on ? me : null); o ? world.focus.set(o.x, o.y, o.z) : world.focus.set(me.x - Math.sin(me.yaw) * 6, me.y, me.z - Math.cos(me.yaw) * 6); } life.update(dt, fires); overlay();
   sound.place({ sea: S(62, 6, P.z + 42), sunrise: S(.42, .74, tm) });
 }
 const hello = r => { if (now - (hello.at ?? -99) < 6) return; hello.at = now; toast(`${title(r.nick)}님이 함께 걷고 있어요.`); };
 
+// ── 놀이 ──
+const YARD = PLACES.find(p => p[0] === '놀이마당').slice(1);
+/** 가장 좋은 기록은 이 기기에만 둔다 */
+function best(g, score) { let all = {}; try { all = JSON.parse(localStorage.getItem('nyv-best')) || {}; } catch { /* 저장을 막아 둔 브라우저 */ } all = { ...best.now, ...all }; const top = +all[g] || 0, first = !(g in all), fresh = score > top; all[g] = Math.max(top, score); best.now = all; try { localStorage.setItem('nyv-best', JSON.stringify(all)); } catch { /* 위와 같다 */ } return { top: all[g], first, fresh }; }
+game = makeGame({ me, app, stage: host, net: { NET, REMOTE, sharePlay }, sound, toast, say, title, extra: () => decor.extra, life: () => life, cut, now: () => now, sign, best, ghost: r => ghosts.find(g => g.r === r) });
+
 // ── 켜기 ──
-function build(n) { level = n; world = makeWorld(host, n); folk = makeFolk(world); decor = makeDecor(world); life = makeLife(world); scroll = makeScroll(world); world.lost = lost; sampled = null; dressed = ''; sel = null; carry = false; tall = 0; }
+function build(n) { level = n; world = makeWorld(host, n); folk = makeFolk(world); decor = makeDecor(world); life = makeLife(world); scroll = makeScroll(world); yard = makeYard(world, decor.mat); world.lost = lost; sampled = null; dressed = ''; sel = null; carry = false; tall = 0; }
 /** 처음 쓸 때 멈칫하지 않게 모든 재질을 미리 한 번 그린다 */
-function warm() { scroll.write({ to: '', from: '', text: LINE }); scroll.play(9, true); life.snow.set(true, 1); life.note(1, '복'); life.lantern(0, 5, 0); setTime(tm); aim(.016); folk.draw([me], now); life.update(.016, []); world.render(); scroll.hide(); life.snow.set(snowing, 1); life.note(1, ''); life.reset(); }
+function warm() { scroll.write({ to: '', from: '', text: LINE }); scroll.play(9, true); life.snow.set(true, 1); life.note(1, '복'); life.lantern(0, 5, 0); setTime(tm); aim(.016); folk.draw([me], now); for (const k in yard.kinds) { const m = yard.kinds[k].m; m.count = 1; m.visible = true; } life.update(.016, []); world.render(); yard.draw([], now); scroll.hide(); life.snow.set(snowing, 1); life.note(1, ''); life.reset(); }
 /** 3D 없이 쓰기와 보내기, 읽기만 하는 화면 */
-function flatten() { safe(() => world?.end()); world = null; host.replaceChildren(); flat = true; app.classList.add('flat'); $('redo').hidden = $('roam').hidden = $('start').hidden = true; }
+function flatten() { safe(() => world?.end()); world = null; host.replaceChildren(); flat = true; app.classList.add('flat'); $('redo').hidden = $('folk').hidden = $('roam').hidden = $('start').hidden = true; }
 /** 그래픽이 끊기면(메모리 부족, 오래 다른 앱에 다녀옴) 쓰던 글과 마을을 그대로 두고 새로 만든다 */
 async function lost() {
-  if (world?.dead) return; world.dead = true; falls++; const at = { x: me.x, z: me.z, ry: me.ry, screen, mode, day, tm }; await nap(500); while (document.hidden) await nap(500);
+  if (world?.dead) return; game.close(); game.stop(); world.dead = true; falls++; const at = { x: me.x, z: me.z, ry: me.ry, screen, mode, day, tm }; await nap(500); while (document.hidden) await nap(500);
   try { if (falls > 3) throw new Error('그래픽이 거듭 끊김'); world.end(); build(Math.min(LEVELS.length - 1, level + 1)); fitView(); stock(); warm(); screen = at.screen; if (at.screen === 'town') { settled = at.mode; day = at.day; enter(at.mode, [at.x, at.z, at.ry]); tm = at.tm; } else if (at.screen === 'dawn' || at.screen === 'read') { settled = at.mode; lay(at.mode, at.mode === 'visit' ? dressy(got.town) : at.mode === 'make' ? town : sample(), at.mode === 'visit' ? got.wish : ''); put(shown); show(at.screen); } else route(); } catch (e) { console.info('3D를 쓸 수 없음', e?.message); flatten(); if (at.screen === 'write') show('write'); else if (got) arrive(got); else route(); }
 }
 (async () => {
@@ -325,5 +334,5 @@ async function lost() {
   try { build(q !== null ? Math.min(4, Math.max(0, q | 0)) : coarse || (navigator.hardwareConcurrency || 8) < 6 ? 2 : 1); if (q !== null) G.tried = true, G.rest = 1e9; await fonts; fitView(); stock(); await painted(); warm(); } catch (e) { console.info('3D를 쓸 수 없음', e?.message); flatten(); }
   ready = true; const stay = !late && { write, done }[screen], next = pending; stay ? stay() : route(); if (next && !flat) next();
   last = performance.now(); requestAnimationFrame(frame); await painted(); host.classList.add('on'); $('wait').classList.add('off'); app.classList.remove('soon'); safe(() => sound.prepare());
-  window.village = { get world() { return world; }, get decor() { return decor; }, get life() { return life; }, get screen() { return screen; }, get mode() { return mode; }, get tm() { return tm; }, set tm(v) { tm = v; }, get got() { return got; }, get link() { return link; }, me, lead, sound, NET, REMOTE, G, encode, decode, L, set };
+  window.village = { get world() { return world; }, get decor() { return decor; }, get life() { return life; }, get screen() { return screen; }, get mode() { return mode; }, get tm() { return tm; }, set tm(v) { tm = v; }, get got() { return got; }, get link() { return link; }, me, lead, sound, NET, REMOTE, G, encode, decode, L, set, get game() { return game; }, get yard() { return yard; }, get people() { return people; } };
 })();
