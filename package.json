@@ -1,0 +1,17 @@
+{
+  "name": "new-year-village",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python3 tools/serve.py",
+    "build": "node tools/build.mjs",
+    "test": "node --test test/*.test.js",
+    "check": "node tools/check.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/gowun-batang": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "three": "^0.188.0"
+  }
+}
