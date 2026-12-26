@@ -126,6 +126,16 @@ test('끊기면 같은 중계에 한 번, 그다음은 예비 중계로 가고 �
   sim.sockets.at(-1).close(); a.stopNet(); assert.equal(sim.timers.size, 0);
 });
 
+test('마을 자동 입장 직후 나가거나 중계 접속 중 카드로 바꿔도 예전 방에는 보내지 않는다', async t => {
+  const sim = simulate(t); const [a] = await sim.enter(1, 'lobby');
+  sim.run(500); a.stopNet(); sim.run(1000); assert.equal(sim.sockets.length, 0);
+  sim.dead.add('wss://broker.emqx.io:8084/mqtt');
+  a.startNet('lobby'); sim.run(1100); const old = sim.sockets[0]; assert.equal(old.readyState, 0);
+  a.stopNet(); a.startNet('card'); sim.dead.clear(); sim.run(4000);
+  assert.equal(old.readyState, 3); assert.equal(old.log.length, 0);
+  assert.equal(a.NET.state, 'online'); assert.deepEqual([...sim.topics], [PRE + 'card/1']);
+});
+
 test('응답 없는 접속은 10초 뒤 예비 중계로 바꾸고, 죽은 연결도 알아챈다', async t => {
   const sim = simulate(t); sim.dead.add('wss://broker.emqx.io:8084/mqtt'); const [a] = await sim.enter(1);
   sim.run(9000); assert.equal(sim.sockets.length, 1); assert.equal(a.NET.state, 'connecting');

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>새해 마을에서 보내는 카드</title>
+<title>새해 마을</title>
 <meta name="description" content="새해 카드를 써서 카톡으로 보내세요. 받은 사람은 링크를 누르면 바로 볼 수 있어요. 가입도 설치도 없어요.">
 <meta name="theme-color" content="#0a1020">
 <meta property="og:type" content="website">
@@ -19,11 +19,11 @@
 <style>/*FONTS*/
 :root{--paper:#f6efe2;--ink:#2b211b;--soft:#6b594b;--gold:#e9c083;--red:#a02a1e;--night:#0a1020;color-scheme:dark}
 *{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--night);color:var(--paper);font-family:"Gowun Batang",serif;-webkit-tap-highlight-color:transparent;word-break:keep-all}
-#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#stage{position:absolute;inset:0;touch-action:none;opacity:0;transition:opacity 1s}#stage.on{opacity:1}#stage canvas{display:block;width:100%!important;height:100%!important}
+#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#stage{position:absolute;inset:0;touch-action:none;opacity:0;transition:opacity .25s}#stage.on{opacity:1}#stage canvas{display:block;width:100%!important;height:100%!important}
 button,input,textarea{font:inherit;color:inherit;border:0;background:none;border-radius:0}input,textarea{-webkit-user-select:text;user-select:text}button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}[hidden]{display:none!important}
 .layer{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}.layer.on{opacity:1;visibility:visible;transition:opacity .4s}.layer.on button,.layer.on input,.layer.on textarea,.layer.on .sheet,.layer.on #stick{pointer-events:auto}
 .main{min-height:56px;padding:0 28px;background:var(--red);color:#fff;font-size:18px;font-weight:700;border-radius:4px;transition:transform .15s}.main:active{transform:scale(.98)}.line{min-height:50px;padding:0 18px;border:1px solid #f6efe266;border-radius:4px;font-size:16px;background:#0a102099}
-.foot{position:absolute;left:0;right:0;bottom:0;padding:110px 24px max(30px,env(safe-area-inset-bottom));text-align:center;background:linear-gradient(#0a102000,#0a1020e0 58%)}.foot h1{font-size:28px;line-height:1.38;letter-spacing:-.01em}.foot p{margin:8px auto 20px;font-size:16px;line-height:1.55;color:#e6dccb}.foot .pair{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}@media (max-aspect-ratio:1/1){.foot .pair{max-width:400px;margin:0 auto}.foot .main{flex:1 0 100%}.foot .line{flex:1;padding:0 8px;white-space:nowrap}.foot #folk{flex:1 0 100%}}#till{color:var(--gold);font-size:15px;margin:0 0 6px}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:110px 24px max(30px,env(safe-area-inset-bottom));text-align:center;background:linear-gradient(#0a102000,#0a1020e0 58%)}.foot h1{font-size:28px;line-height:1.38;letter-spacing:-.01em}.foot p{margin:8px auto 20px;font-size:16px;line-height:1.55;color:#e6dccb}.foot .pair{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}@media (max-aspect-ratio:1/1){.foot .pair{max-width:400px;margin:0 auto}.foot .main{flex:1 0 100%}.foot .line{flex:1;padding:0 8px;white-space:nowrap}}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:100%;overflow:auto;background:var(--paper);color:var(--ink);padding:16px 20px max(18px,env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0008;color-scheme:light}.names{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:block;font-size:15px;color:var(--soft)}.sheet input,.sheet textarea{width:100%;font-size:18px;color:var(--ink);border-bottom:1px solid #b9a68f;padding:6px 2px;outline:0;caret-color:var(--red)}.sheet input::placeholder,.sheet textarea::placeholder{color:#8f7d6c}.sheet input:focus,.sheet textarea:focus{border-color:var(--red);box-shadow:0 1px 0 var(--red)}.sheet textarea{display:block;height:84px;line-height:1.55;resize:none}.mid{margin:12px 0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}#write .sheet{scroll-padding-bottom:84px}#write .row{position:sticky;bottom:0;background:var(--paper)}#count{font-size:14px;color:var(--soft)}#warn{color:var(--red);font-size:14px}
 #look .group{display:flex;align-items:center;gap:10px;margin:0 0 10px}#look .group>span{flex:none;width:46px;font-size:15px;color:var(--soft)}.dots{display:grid;grid-template-columns:repeat(8,1fr);flex:1;max-width:330px}.dots button{height:40px;padding:0;display:grid;place-items:center}.dots i{width:27px;height:27px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}.dots button[aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:3px}.words{display:flex;flex-wrap:wrap;gap:6px}.words button{height:38px;padding:0 11px;border:1px solid #c9b8a0;border-radius:4px;font-size:15px;white-space:nowrap}.words button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}#look .row{margin-top:14px}#look .row .main{flex:1}.sheet .line{background:none;border-color:#8b7966;color:var(--ink)}
 /* 마을 */
@@ -35,7 +35,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
 #bar{position:absolute;left:0;right:0;bottom:0;background:#0a1020e0;padding:8px 12px max(8px,env(safe-area-inset-bottom));pointer-events:auto}#bar .row{max-width:620px;margin:0 auto}#bar .row button{flex:1;min-height:48px;border-radius:4px;font-size:16px;background:#f6efe21c}#bar .row #card{background:var(--red);font-weight:700}#deco[aria-expanded=true]{background:var(--paper)!important;color:var(--ink)}#shelf{display:none;gap:4px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;max-width:1000px;margin:0 auto 6px}#shelf::-webkit-scrollbar{display:none}#shelf.on{display:flex}#shelf button{flex:none;width:80px;height:98px;background:none!important;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}#shelf button:first-child{margin-left:auto}#shelf button:last-child{margin-right:auto}#shelf canvas{width:72px;height:72px;pointer-events:none}#shelf svg{width:72px;height:72px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;padding:12px}#shelf button:disabled{opacity:.35}#shelf [aria-pressed=true]{color:var(--gold)}
 #tool{position:absolute;left:12px;top:12px;width:172px;display:none;background:#0a1020e0;border-radius:6px}.holding #tool{display:block}#name{display:block;padding:10px 12px 4px;font-size:16px}#tool>div{display:flex;border-top:1px solid #f6efe21f}#tool>#hues{border:0;flex-wrap:wrap;padding:0 4px 4px}#tool button{flex:1;height:43px;padding:0;font-size:15px;background:none;white-space:nowrap}#tool button:disabled{opacity:.35}#tool button+button{border-left:1px solid #f6efe21f}#tool #hues button{flex:none;width:33.3%;height:40px;border:0;display:grid;place-items:center}#hues i{width:25px;height:25px;border-radius:50%}#hues [aria-pressed=true] i{outline:2px solid var(--paper);outline-offset:3px}#big{flex:1.4;text-align:center;font-size:14px;line-height:43px;white-space:nowrap}#tool #less,#tool #plus{font-size:22px;border:0}
 /* 놀이 */
-#fun{position:absolute;right:12px;top:64px;height:44px;padding:0 14px;border-radius:22px;font-size:15px}#town #fun{background:var(--red)}.making #fun{display:none}#app:not(.making) #people{top:116px}
+.making #fun,#act:not(.hot),#town.quiet #chip,#town:not(.quiet) #sendGift{display:none}
 .playing :is(#chip,#go,#fun,#where,#people,#stick,#moves,#hand,#bar,#tool){display:none!important}#hud{display:none}.playing #hud{display:block}
 #psign{position:absolute;left:12px;top:12px;max-width:calc(100% - 176px);padding:8px 14px 10px;background:#0a1020c4;border-radius:6px;line-height:1.35}#psign>*{display:block}#psign>:empty{display:none}#pname{font-size:15px;font-weight:400;color:var(--gold)}#pscore{font-size:25px;font-weight:700}#pfoe{font-size:15px}#pquit{position:absolute;right:64px;top:12px;height:44px;padding:0 14px;border-radius:22px;font-size:15px;white-space:nowrap}
 #pcall{position:absolute;left:0;right:0;top:max(23%,96px);text-align:center;font-size:34px;font-weight:700;text-shadow:0 2px 14px #000,0 0 3px #000;opacity:0;transition:opacity .2s}#pcall.on{opacity:1}
@@ -53,7 +53,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
 #after{position:absolute;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;padding:0 14px;opacity:0;visibility:hidden;transition:.6s}#after.on{opacity:1;visibility:visible}#after button{white-space:nowrap;padding:0 16px;min-height:54px;font-size:16px}#skip{position:absolute;right:16px;bottom:max(22px,env(safe-area-inset-bottom))}
 #mute{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));height:44px;min-width:44px;padding:0 10px;font-size:15px;background:#0a1020c4;border-radius:22px;z-index:3;display:flex;align-items:center;justify-content:center;gap:7px}#mute svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.singing #mute span,.singing #mute .no,[data-at=town] #mute span,[data-at=mail] #mute span,[data-at=look] #mute span,[data-at=write] #mute span,[data-at=done] #mute span{display:none}#app:not([data-at]) #mute,.full #mute,.flat #mute{display:none}
 #veil{position:absolute;inset:0;background:var(--night);opacity:0;pointer-events:none;transition:opacity .22s;z-index:5}#veil.on{opacity:1}
-#wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;font-size:19px;pointer-events:none;transition:opacity .6s,visibility 0s .6s}#wait.off{opacity:0;visibility:hidden}#wait i{width:44px;height:22px;border-radius:44px 44px 0 0;background:#e0522f;margin-bottom:16px;border-bottom:2px solid var(--gold);animation:up 1.6s ease-in-out infinite alternate}#wait small{font-size:15px;color:#c9c0b2;opacity:0;animation:late .8s 5s forwards}@keyframes up{from{opacity:.45}to{opacity:1}}@keyframes late{to{opacity:1}}
+#wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;font-size:19px;pointer-events:none;transition:opacity .2s,visibility 0s .2s}#wait.off{opacity:0;visibility:hidden}#wait i{width:44px;height:22px;border-radius:44px 44px 0 0;background:#e0522f;margin-bottom:16px;border-bottom:2px solid var(--gold);animation:up 1.6s ease-in-out infinite alternate}#wait small{font-size:15px;color:#c9c0b2;opacity:0;animation:late .8s 5s forwards}@keyframes up{from{opacity:.45}to{opacity:1}}@keyframes late{to{opacity:1}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre-line}
 .flat,.soon{background:linear-gradient(#16223c,#3a3350 46%,#c06a4a 74%,#f0b878)}
 /* 받은 카드 */
@@ -70,12 +70,14 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
 @media (min-aspect-ratio:1/1) and (max-height:480px){#pdo{bottom:8px;gap:6px}#town #pgo{min-height:50px}#pdo>#pnote{font-size:15px;padding:3px 12px}#gauge{height:20px}#pcall{top:66px;font-size:28px}#psign{padding:5px 12px 6px}#pscore{font-size:20px}#pdo>#ppick:not(:empty){max-height:98px}#pend{bottom:8px;padding:10px 14px}#pend .main,#pend .line{min-height:42px}#ptext{margin:2px 0 8px}#games{padding:8px}#games>div{width:min(100%,620px)}}
 @media (max-width:359px){#pquit{padding:0 10px}#psign{max-width:calc(100% - 156px);padding:8px 10px}#glist li>:last-child{width:92px}}
 @media (min-aspect-ratio:1/1) and (max-width:640px){.holding #hand>div{display:none}}
-@media (min-aspect-ratio:1/1) and (max-height:340px){#till{display:none}}@media (max-aspect-ratio:1/1) and (max-height:620px){#art{aspect-ratio:908/250}}
+@media (max-aspect-ratio:1/1) and (max-height:620px){#art{aspect-ratio:908/250}}
 @media (max-width:310px){#tool{width:140px}#tool button{font-size:14px;letter-spacing:-.03em}}
 @media (max-width:359px){#after{gap:6px;padding:0 8px}#after button{flex:1;padding:0 2px;font-size:14px}.main{padding:0 20px}#act{min-width:104px;padding:0 14px}}
 @media (max-width:310px),(min-aspect-ratio:1/1) and (max-width:810px){.dots{grid-template-columns:repeat(4,1fr)}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
-#where{max-height:calc(100% - 76px);overflow-y:auto}#where button{flex:none}
+#where{max-height:calc(100% - 76px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;width:min(184px,calc(100% - 24px));border:1px solid #f2d09e40;border-radius:14px;box-shadow:0 6px 24px #07091840}
+#town.on #where.on{pointer-events:auto}#where button:is(:hover,:focus-visible){background:#ffffff13!important}#where button:focus-visible{outline-offset:-3px}
+#where #fun,#where #jump,#where #start,#where #sendGift{color:#ffe2a9}#where button{flex:none}
 #town #chip{border:1px solid #f2d09e59;border-radius:13px;background:linear-gradient(145deg,#172431ef,#0c1423e6);box-shadow:0 4px 14px #090a1826;padding:9px 12px;color:#fff6e3}
 #chip #hint{display:block;font-size:14px;line-height:1.4;color:#f0d2a6}
 #nearby{display:none}.atelier #nearby{display:block;font-weight:700;letter-spacing:.04em;color:#ffe4a9}
@@ -87,7 +89,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
 #town #gift{display:block;min-height:48px;border-radius:24px;width:100%;margin-top:7px;background:linear-gradient(160deg,#b13f2a,#871e21);border:1px solid #f4cd8f;box-shadow:inset 0 1px 1px #ffd5794d,0 2px 4px #08061470;font-size:16px;font-weight:700;color:#fff4d8;padding:5px 10px}
 #town #gift:hover,#town #gift:focus-visible{background:#b7432a}
 #town #gift:active{box-shadow:inset 0 3px 7px #560f10}
-#town.atelier #fun{background:#0a1020db;border:1px solid #f6efe236}
+
 #town.atelier #act{display:none}
 #town.celebrate #chip{display:none!important}
 @media(max-height:700px), (max-width:340px){#town.atelier #hint{display:none}#town.atelier #chip{padding:6px 9px}#town.atelier #gift{margin-top:4px}}
@@ -107,7 +109,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
   <div id="stage" aria-hidden="true"></div>
   <div id="over" aria-hidden="true"></div>
   <div id="wait" role="status"><i></i>마을에 불을 밝히고 있어요<small>기기에 따라 조금 더 걸려요</small></div>
-  <section id="home" class="layer"><div class="foot"><p id="till"></p><h1>새해 마을에서<br>보내는 카드</h1><p id="lead"></p><div class="pair"><button hidden id="giftFlat" class="line">복주머니 선물하기</button><button id="quick" class="main">카드 쓰기</button><button id="folk" class="line">전통놀이 하기</button><button id="start" class="line">마을 꾸미고 쓰기</button><button id="roam" class="line">둘러보기</button></div></div></section>
+  <section id="home" class="layer"><div class="foot"><h1>새해 마을</h1><p id="lead"></p><div class="pair"><button hidden id="giftFlat" class="line">복주머니 선물하기</button><button id="quick" class="main">카드 쓰기</button><button id="roam" class="line">마을로</button></div></div></section>
   <section id="mail" class="layer"><div><h1 id="who"></h1><article id="letter"><canvas id="art" aria-hidden="true"></canvas><div><p id="mto"></p><p id="mtext"></p><p id="mfrom"><span id="mby"></span><i aria-hidden="true">福</i></p><p id="mhang"><b>새해 소원</b><span id="mwish"></span></p></div></article><div class="pair"><button id="rise" class="main" type="button">해돋이 보기</button><button id="enter" class="line" type="button">마을 걷기</button><button id="reply" class="line" type="button">나도 카드 쓰기</button></div></div></section>
   <section id="look" class="layer"><div class="sheet">
     <div class="group"><span id="l1">저고리</span><div id="tops" class="dots" role="group" aria-labelledby="l1"></div></div>
@@ -123,8 +125,12 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
       <button id="jump" type="button"></button>
     </div>
     <div id="tool" role="group" aria-labelledby="name"><b id="name"></b><div id="hues" role="group" aria-label="색"></div><div role="group" aria-label="크기"><button id="less" type="button" aria-label="작게">−</button><output id="big"></output><button id="plus" type="button" aria-label="크게">+</button></div><div><button id="turn" type="button">돌리기</button><button id="move" type="button">옮기기</button><button id="drop" type="button">빼기</button></div></div>
-    <button id="go" type="button" aria-expanded="false" aria-controls="where">이동</button><div id="where"></div><span id="people" role="status"></span>
-    <button id="fun" type="button">전통놀이</button>
+    <button id="go" type="button" aria-expanded="false" aria-controls="where">메뉴</button>
+    <div id="where">
+      <button id="fun" type="button">전통놀이</button>
+      <button id="start" type="button">마을 꾸미기</button>
+      <button id="sendGift" type="button">복주머니 선물하기</button>
+    </div><span id="people" role="status"></span>
     <div id="hud"><div id="psign"><b id="pname"></b><span id="pscore"></span><span id="pfoe"></span></div><button id="pquit" type="button">그만하기</button><div id="pcall" role="status"></div>
       <div id="pdo"><p id="pnote"></p><div id="gauge" aria-hidden="true"><div id="zones"></div><i id="needle"></i></div><div id="ppick" role="group" aria-label="옮길 말"></div><button id="pgo" type="button"></button><button id="psolo" type="button">기다리지 않고 바로 하기</button><div id="psee"><button id="pcheer" type="button">응원하기</button><button id="pnext" type="button">다른 놀이 보기</button></div></div></div>
     <div id="stick" aria-hidden="true"><i></i></div>

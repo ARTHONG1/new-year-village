@@ -53,6 +53,7 @@ function progress(){
   const n=count=life.left.filter(q=>q.got>=0).length;
   stitches.forEach((el,i)=>el.classList.toggle('won',i<n));
   guideButton.hidden=n>0;
+  quietEntry();
   $('tally').textContent=`${n}/7`;
   $('gift').title=[...BOONS.slice(0,n),tree?'소원나무':'',sunrise?'해돋이':''].filter(Boolean).join(' · ');
 }
@@ -68,10 +69,11 @@ function restoreTrail(){
   tree=t.tree===true;sunrise=day||t.sunrise===true;progress();
 }
 function gift(){
+  close();
   const root=['localhost','127.0.0.1'].includes(location.hostname)?`http://${location.hostname}:5186/`:'https://arthong1.github.io/new-year-pouch/';
   remember();location.assign(root+giftCode(count,tree,sunrise));
 }
-for(const id of ['gift','giftAll','giftSun','giftFlat'])$(id).onclick=gift;
+for(const id of ['gift','sendGift','giftAll','giftSun','giftFlat'])$(id).onclick=gift;
 $('later').onclick=()=>{completion(false);$('gift').focus()};
 function doorway(){me.dist=5;me.put(...atelier);me.pitch=.06;todo()}
 function workshopEntry(design){
@@ -137,17 +139,23 @@ let after = null; function choose(next) { after = next; day = false; tm = .74; m
 /** 마을에 들어간다. make 꾸미기, visit 받은 카드, free 둘러보기 */
 function enter(m, spot) {
   mode = m; me.look = look; scroll.hide(); $('bar').hidden = m !== 'make'; app.classList.toggle('making', m === 'make'); if (!day) tm = NIGHT;
-  if (settled !== m) { settled = m; life.reset(); tree=sunrise=false; completion(false); day = false; tm = NIGHT; me.put(L.SPAWN.x, L.SPAWN.z, L.SPAWN.ry); lead.reset(); tour(); }
+  if (settled !== m) { settled = m; life.reset(); tree=sunrise=false; completion(false); day = false; tm = NIGHT; me.put(L.SPAWN.x, L.SPAWN.z, L.SPAWN.ry); lead.reset(); }
   if (spot) me.put(...spot);
   if (m === 'make') { stopNet(); lay('make', town, draft.wish); } else if (m === 'visit') { lay('visit', dressy(got.town), got.wish); startNet(got.key); } else { lay('free', sample(), '새해 복 많이 받으세요'); startNet('lobby'); }
   shelf(false); show('town'); restoreTrail(); remember(); progress(); chip(); todo();
 }
-const tour = () => setTimeout(() => { if (screen === 'town' && now-welcomeAt>6 && !kept('walked')) { keep('walked', 1); toast(app.classList.contains('touch') ? '왼쪽 막대로 걷고, 화면을 끌어 둘러보세요. 바닥을 누르면 그리로 걸어가요.' : '방향키로 걷고, 끌어서 둘러보세요. 스페이스를 누르면 뛰어요.', 5.5); } }, 900);
+// 입구에선 풍경과 조작만 남기고, 첫 복을 얻거나 공방에 다가가면 진행판을 펼친다.
+function quietEntry() {
+  $('town').classList.toggle('quiet', mode === 'free' && !souvenir && !count && doing !== 'atelier');
+}
 function chip() {
+  quietEntry();
+  $('start').hidden = mode !== 'free';
+  leaveTown.hidden = mode === 'free' && !souvenir;
   const b = $('jump'); if (mode === 'make') { $('hint').textContent = `장식 ${decor.list.length} / ${MAX.items}`; b.hidden = true; return; }
   const menu = mode==='free'||doing==='atelier';
   const parent=menu?$('where'):$('chip');
-  if(b.parentElement!==parent){if(menu)parent.insertBefore(b,guideButton);else parent.append(b)}
+  if(b.parentElement!==parent){if(menu)parent.insertBefore(b,$('start'));else parent.append(b)}
   b.hidden = false; $('hint').textContent = souvenir&&!day ? ({2:'건강을 기원하는 두 마리 학',5:'행복을 피우는 매화',10:'도전을 응원하는 첫 해'})[souvenir.wishes[0]] : day ? '해가 떴어요. 마을을 마음껏 둘러보세요.' : mode === 'visit' ? '금빛 길을 따라 정자로 가면 해가 떠요.' : '정자에 오르면 해가 떠요.'; b.textContent = mode === 'free' ? '마을 카드 쓰기' : day ? '카드 다시 보기' : '카드 바로 보기';
 }
 $('jump').onclick = () => { close(); if (mode === 'free') quick(); else dawn(true); };
@@ -206,8 +214,10 @@ const guideButton=word('첫 복 금실 끄기',()=>{
   close();
 });
 $('where').append(guideButton);
-PLACES.forEach(([n, x, z, ry]) => $('where').append(word(n, () => { close(); cut(() => me.put(x, z, ry)); }))); $('where').append(word('처음 화면', () => { close(); try { history.pushState({ at: 'home' }, '', location.pathname + location.search); } catch { /* 위와 같다 */ } cut(home); }));
-for (const [b, p] of [['go', 'where'], ['more', 'moves']]) $(b).onclick = () => { const on = !$(p).classList.contains('on'); close(); $(p).classList.toggle('on', on); $(b).setAttribute('aria-expanded', on); };
+PLACES.forEach(([n, x, z, ry]) => $('where').append(word(n, () => { close(); cut(() => me.put(x, z, ry)); })));
+const leaveTown = word('기본 마을로', () => { close(); move('free', () => cut(route)); });
+$('where').append(leaveTown);
+for (const [b, p] of [['go', 'where'], ['more', 'moves']]) $(b).onclick = () => { const on = !$(p).classList.contains('on'); close(); $(p).classList.toggle('on', on); if (on) $(p).scrollTop = 0; $(b).setAttribute('aria-expanded', on); };
 
 /** 지금 자리에서 할 수 있는 일 */
 const DO = {
@@ -288,11 +298,14 @@ for (const [a, b] of [['to', 'from'], ['from', 'text']]) $(a).onkeydown = e => {
 function write() { pending = null; stopNet(); preview = false; day = false; tm = NIGHT; if (!flat) safe(() => lay('make', town, draft.wish)); show('write'); typed(); if (!coarse && !typing()) $(draft.to || draft.text ? 'text' : 'to').focus(); }
 $('write').firstElementChild.onsubmit = e => { e.preventDefault(); draft = read(); if (!inked(draft.text)) { $('warn').textContent = '메시지를 적어 주세요.'; $('text').focus(); return; } document.activeElement?.blur(); move('done', done); };
 function done() { stopNet(); preview = false; settled = ''; day = false; tm = NIGHT; const wish = inked(draft.wish) ? draft.wish : ''; link = location.origin + location.pathname + '#' + encode({ ...draft, wish, look, town, key }); $('said').textContent = SHARE ? '보내기를 누르고 카카오톡을 고르세요.' : '복사한 링크를 카톡에 붙여 넣으세요.'; $('link').hidden = true; snap(); if (!flat) { safe(() => { lay('make', town, wish); scroll.hide(); }); me.put(0, 6, 0); me.look = look; me.sign = 1; me.signAt = now + .5; } show('done'); }
-const start = () => { preview = false; got = null; move('look', () => cut(() => choose(() => move('make', () => cut(() => enter('make')))))); };
-const LEAD = '한마디 적어 링크로 보내세요.<br>받은 사람은 누르면 바로 볼 수 있어요.';
+const start = () => { close(); stopNet(); settled = ''; preview = false; got = null; move('look', () => cut(() => choose(() => move('make', () => cut(() => enter('make')))))); };
+
 /** 한복과 마을은 건너뛰고 글부터 쓴다 */
 const quick = () => { preview = false; got = null; move('write', write); };
-$('quick').onclick = quick; $('start').onclick = when(start); $('folk').onclick = when(() => move('free', () => cut(() => { enter('free'); me.put(...YARD); game.open(); }))); $('fun').onclick = () => { close(); game.open(); }; $('reply').onclick = () => preview ? move('done', done) : quick(); $('roam').onclick = when(() => move('free', () => cut(() => enter('free'))));
+$('quick').onclick = quick; $('start').onclick = start;
+$('fun').onclick = () => { close(); game.open(); };
+$('reply').onclick = () => preview ? move('done', done) : quick();
+$('roam').onclick = () => move('free', () => cut(route));
 $('edit').onclick = () => move('write', write); $('redo').onclick = when(() => move('make', () => cut(() => enter('make'))));
 $('peek').onclick = () => move('peek', peek); function peek() { preview = true; arrive({ ...draft, wish: inked(draft.wish) ? draft.wish : '', look, town, key }); }
 const visit = then => when(() => move('visit', () => cut(() => { enter('visit'); then?.(); }), preview ? '' : location.hash)); $('enter').onclick = visit(); $('rise').onclick = visit(() => dawn(false));
@@ -319,20 +332,31 @@ $('photo').onclick = async () => {
 };
 $('shotoff').onclick = () => $('shot').classList.remove('on');
 $('mute').onclick = () => sound.toggle(); sound.changed = () => { $('mute').setAttribute('aria-label', sound.playing ? '소리 끄기' : '소리 켜기'); app.classList.toggle('singing', sound.playing); }; sound.changed();
-{ const d = Math.ceil((Date.parse('2027-01-01T00:00:00+09:00') - Date.now()) / 864e5); $('till').textContent = d > 0 ? `2027년까지 ${d}일` : '2027년 양의 해'; }
 
 PHRASES.forEach(([n, s]) => $('hints').append(word(n, () => { const v = $('text').value, same = v === s; if (!PHRASES.some(p => p[1] === v)) own = v; $('text').value = same ? own : s; typed(); if (!same && inked(own)) toast('쓰던 글은 같은 단추를 다시 누르면 돌아와요.'); })));
 
 function route() {
-  const at = history.state?.at; $('lead').innerHTML = LEAD;
+  const at = history.state?.at; $('lead').textContent = '이 기기에서는 3D 대신 카드를 쓰거나 복주머니를 선물할 수 있어요.';
   const arrival=fromPouch(location.hash);
   if(arrival)return workshopEntry(arrival);
   souvenir=null;welcomeAt=-99;
   if (location.hash.length > 1) { const c = decode(location.hash); if (c) { preview = false; if (at === 'visit' && !flat) { got = c; return enter('visit'); } return arrive(c); } home(); $('lead').textContent = '받은 링크가 잘렸어요. 원래 대화방에서 다시 열어 주세요.'; return; }
   if (flat) { if (at === 'write') write(); else if (at === 'done' && inked(draft.text)) done(); else home(); return; }
-  if (at === 'look') choose(() => move('make', () => cut(() => enter('make')))); else if (at === 'make') enter('make'); else if (at === 'write') write(); else if (at === 'done' && inked(draft.text)) done(); else if (at === 'free') enter('free'); else if (at === 'peek' && inked(draft.text)) peek(); else if (at === 'visit' && inked(draft.text)) { if (!got) { preview = true; got = { ...draft, look, town, key }; } enter('visit'); } else if (at === 'card' && mode) enter(mode); else home();
+  if (at === 'look') choose(() => move('make', () => cut(() => enter('make')))); else if (at === 'make') enter('make'); else if (at === 'write') write(); else if (at === 'done' && inked(draft.text)) done(); else if (at === 'peek' && inked(draft.text)) peek(); else if (at === 'visit' && inked(draft.text)) { if (!got) { preview = true; got = { ...draft, look, town, key }; } enter('visit'); } else if (at === 'card' && mode) enter(mode);
+  else {
+    // 기본 주소는 방문 기록을 추가하지 않고 곧바로 플레이 가능한 마을로 연다.
+    preview = false; got = null;
+    enter('free');
+  }
 }
-let routed = 0; const reroute = () => { if (!ready) { late = true; return; } clearTimeout(routed); routed = setTimeout(route); }; addEventListener('popstate', reroute); addEventListener('hashchange', reroute);
+let routed = 0;
+const reroute = () => {
+  // 뒤로 가기 직전 시작한 화면 전환이 새 방문 기록을 덮지 않도록 한다.
+  cutting++; $('veil').classList.remove('on'); pending = null; close();
+  if (!ready) { late = true; return; }
+  clearTimeout(routed); routed = setTimeout(route);
+};
+addEventListener('popstate', reroute); addEventListener('hashchange', reroute);
 
 // ── 매 장면 ──
 const P = new T.Vector3(), Q = new T.Vector3(), from = new T.Vector3(), fromQ = new T.Vector3(), look3 = new T.Vector3(); let blend = 0, last = 0, was = '', people = [], alone = true;
@@ -380,10 +404,10 @@ function tick(dt, t) {
   workshop.update(me, now, screen==='town'&&!game.on, souvenir, now-welcomeAt, count, tree, sunrise, guideOn);
   sound.place({ sea: S(62, 6, P.z + 42), sunrise: S(.42, .74, tm) });
 }
-const hello = r => { if (now - (hello.at ?? -99) < 6) return; hello.at = now; toast(`${title(r.nick)}님이 함께 걷고 있어요.`); };
+const hello = r => { if (mode === 'free' || now - (hello.at ?? -99) < 6) return; hello.at = now; toast(`${title(r.nick)}님이 함께 걷고 있어요.`); };
 
 // ── 놀이 ──
-const YARD = PLACES.find(p => p[0] === '놀이마당').slice(1);
+
 /** 가장 좋은 기록은 이 기기에만 둔다 */
 function best(g, score) { let all = {}; try { all = JSON.parse(localStorage.getItem('nyv-best')) || {}; } catch { /* 저장을 막아 둔 브라우저 */ } all = { ...best.now, ...all }; const top = +all[g] || 0, first = !(g in all), fresh = score > top; all[g] = Math.max(top, score); best.now = all; try { localStorage.setItem('nyv-best', JSON.stringify(all)); } catch { /* 위와 같다 */ } return { top: all[g], first, fresh }; }
 game = makeGame({ me, app, stage: host, net: { NET, REMOTE, sharePlay }, sound, toast, say, title, extra: () => decor.extra, life: () => life, cut, now: () => now, sign, best, ghost: r => ghosts.find(g => g.r === r) });
@@ -393,7 +417,7 @@ function build(n) { level = n; world = makeWorld(host, n); folk = makeFolk(world
 /** 처음 쓸 때 멈칫하지 않게 모든 재질을 미리 한 번 그린다 */
 function warm() { scroll.write({ to: '', from: '', text: LINE }); scroll.play(9, true); life.snow.set(true, 1); life.note(1, '복'); life.lantern(0, 5, 0); setTime(tm); aim(.016); folk.draw([me], now); for (const k in yard.kinds) { const m = yard.kinds[k].m; m.count = 1; m.visible = true; } life.update(.016, []); world.render(); yard.draw([], now); scroll.hide(); life.snow.set(snowing, 1); life.note(1, ''); life.reset(); }
 /** 3D 없이 쓰기와 보내기, 읽기만 하는 화면 */
-function flatten() { safe(() => world?.end()); world = null; host.replaceChildren(); flat = true; app.classList.add('flat'); $('giftFlat').hidden=false; $('redo').hidden = $('folk').hidden = $('roam').hidden = $('start').hidden = true; }
+function flatten() { safe(() => world?.end()); world = null; host.replaceChildren(); flat = true; app.classList.add('flat'); $('giftFlat').hidden=false; $('redo').hidden = $('roam').hidden = true; }
 /** 그래픽이 끊기면(메모리 부족, 오래 다른 앱에 다녀옴) 쓰던 글과 마을을 그대로 두고 새로 만든다 */
 async function lost() {
   if (world?.dead) return; if(screen==='town')remember(); game.close(); game.stop(); world.dead = true; falls++; const at = { x: me.x, z: me.z, ry: me.ry, screen, mode, day, tm }; await nap(500); while (document.hidden) await nap(500);

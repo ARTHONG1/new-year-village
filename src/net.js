@@ -59,7 +59,10 @@ function later() {
 function drop(resume = joined || asleep && online) {
   const s = ws; if (!s) return;
   clearTimeout(connectTimer);
-  s.onopen = s.onmessage = s.onclose = s.onerror = null; try { s.close(); } catch { /* 이미 닫힘 */ }
+  s.onopen = s.onmessage = s.onclose = s.onerror = null;
+  // 접속 도중 화면을 바꾼 경우: 이전 소켓으로 어떤 패킷도 보내지 않고 연결 즉시 닫는다.
+  if (s.readyState === 0 && (!running || asleep)) s.onopen = () => s.close();
+  else try { s.close(); } catch { /* 이미 닫힘 */ }
   ws = null; online = false; rx = EMPTY; skip = 0; roomTopic = null; back = true; clearRoom();
   if (!running) return;
   if (!resume) bi++;
@@ -271,7 +274,9 @@ export function startNet(roomKey) {
     document.addEventListener('visibilitychange', seen); addEventListener('pageshow', seen);
     addEventListener('pagehide', () => { if (!running) return; asleep = true; back = true; leave(); send(QUIT); drop(true); });
   }
-  connect();
+  // 자동 입장 직후 카드 쓰기나 새로고침으로 나가는 경우 불필요한 중계 접속을 피한다.
+  if (roomKey === 'lobby' && !asleep) retryTimer = setTimeout(connect, 900);
+  else connect();
   return true;
 }
 export function changeKey(roomKey) {
