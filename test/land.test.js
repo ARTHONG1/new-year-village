@@ -40,3 +40,15 @@ test('땅의 값이 모두 정상이고 길은 물 위에 있다', () => {
   for (const p of L.PATHS) for (const q of p) assert.ok(q[2] > .2, `물에 잠긴 길 (${q})`);
   assert.ok(L.LAMPS.length > 15 && L.PINES.length > 40 && L.ROCKS.length > 25, `등 ${L.LAMPS.length}, 소나무 ${L.PINES.length}, 바위 ${L.ROCKS.length}`);
 });
+
+test('금실은 담장과 집을 피해 첫 복에 닿는다', () => {
+  for (const path of L.THREADS) {
+    const [[x,z]] = path, p = { x,z,y:L.floor(x,z) };
+    for (const [a,b] of path) {
+      const point={x:a,z:b}; L.push(point);
+      assert.ok(Math.hypot(point.x-a,point.z-b)<.001,`막힌 길 ${a},${b}`);
+      assert.ok(walk(p,a,b)<.5);
+    }
+    assert.ok(L.POUCHES.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.25));
+  }
+});

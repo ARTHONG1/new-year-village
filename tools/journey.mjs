@@ -53,7 +53,7 @@ const b=await launch();try{
  await p.goto(pouch+'#'+original);await read(p);await p.waitForTimeout(800);await shot(p,'letter');
  await p.click('#reply');await see(p,'#write.on');assert.equal(await p.inputValue('#to'),note.from);assert.equal(await p.inputValue('#text'),'');
  await p.goBack();await read(p);await p.click('#village');await arrive(p,2);assert.equal(p.url(),URL0+'#v1.221hz');
- await p.click('#act');await see(p,'#dress.on');assert.equal(p.url(),pouch);assert.deepEqual(await p.evaluate(()=>card.draft),{to:'',from:'',text:'',room:fromVillage('#p1.000z')});
+ await see(p,'#town.atelier #gift');assert(!await p.isVisible('#act'));await p.click('#gift');await see(p,'#dress.on');assert.equal(p.url(),pouch);assert.deepEqual(await p.evaluate(()=>card.draft),{to:'',from:'',text:'',room:fromVillage('#p1.000z')});
  assert.equal(await p.evaluate(()=>document.referrer),'');await p.goBack();await atTown(p);
  await place(p,'소원나무','소원 적기');await p.click('#act');await p.fill('#hang',wish);await p.click('#wishbox .main');await p.waitForFunction(()=>history.state?.trail?.tree);
  await place(p,'해돋이 정자','해돋이 보기');await p.click('#act');await p.click('#skip');await see(p,'#after.on');await p.waitForTimeout(710);await shot(p,'dawn');await p.click('#stay');await atTown(p);
@@ -67,12 +67,12 @@ const b=await launch();try{
  await p.click('#silk button:nth-child(2)');await p.click('#next');await p.fill('#text','모두 함께 나누자');await p.click('#write .main');await p.click('#share');
  const url=await p.evaluate(()=>sharedGift.url);const gift=decode(url.split('#')[1]);assert.equal(gift.room.silk,1);assert.equal(gift.text,'모두 함께 나누자');assert(!gift.from&&!gift.to);assert(url.startsWith(pouch+'#b'));
  await p.reload();await see(p,'#done.on');assert.equal(await p.inputValue('#link'),url);
- await p.goto('about:blank');await p.goto(pouch);await p.click('#start');await p.click('#next');assert.equal(await p.inputValue('#text'),privateDraft);
- await p.goto(pouch+'#p1.7f3');await see(p,'#home.on');assert.match(await p.textContent('#home p'),/잘렸/);await p.click('#start');await p.click('#next');assert.equal(await p.inputValue('#text'),privateDraft);
+ await p.goto('about:blank');await p.goto(pouch);await p.click('#resume');assert.equal(await p.inputValue('#text'),privateDraft);
+ await p.goto(pouch+'#p1.7f3');await see(p,'#home.on');assert.match(await p.textContent('#home p'),/잘렸/);await p.click('#resume');assert.equal(await p.inputValue('#text'),privateDraft);
  await p.close();console.log('letter/reply → entrance → empty, two, seven gifts · wish · sunrise · edit · share mock · reload · isolated draft PASS');
  for(const id of [5,10]){const q=await page(b,id===5?DESK:PHONE);await q.goto(URL0+departure(edition(id)));await arrive(q,id);await q.close()}
  const q=await page(b,DESK);await q.goto(URL0+'?solo&q=4#v1.221h');await see(q,'#home.on');assert.match(await q.textContent('#lead'),/잘렸/);await q.click('#roam');await atTown(q);await place(q,'공방','복주머니 만들기');await q.waitForTimeout(700);await shot(q,'workshop');assert.equal(await q.evaluate(()=>village.world.level),4);
- await q.keyboard.down('ArrowDown');await q.waitForFunction(()=>document.querySelector('#act span').textContent!=='복주머니 만들기');await q.keyboard.up('ArrowDown');await q.keyboard.down('ArrowUp');await q.waitForFunction(()=>document.querySelector('#act span').textContent==='복주머니 만들기');await q.keyboard.up('ArrowUp');await q.close();
+ await q.keyboard.down('ArrowDown');await q.waitForFunction(()=>!document.querySelector('#town.atelier'));await q.keyboard.up('ArrowDown');await q.keyboard.down('ArrowUp');await q.waitForFunction(()=>!!document.querySelector('#town.atelier'));await q.keyboard.up('ArrowUp');await q.close();
  console.log('3 welcome scenes · low-quality walking · cut link PASS');
 }finally{await b.close();console.log('request/WS inspection',packets,'outbound frames;',positions,'position updates; leaks:',leaks.length,'errors:',errors)}
 const flat=await launch(NOGL);try{const p=await page(flat,PHONE);await p.goto(pouch+'#'+original);await read(p);await p.click('#village');await see(p,'#giftFlat');await p.click('#giftFlat');await see(p,'#write.on');await p.fill('#text','3D 없이도 편지를 보냅니다');await p.click('#write .main');await see(p,'#done.on');assert(decode((await p.inputValue('#link')).split('#')[1]));console.log('no GL round trip PASS')}finally{await flat.close()}

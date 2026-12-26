@@ -1,7 +1,7 @@
 // 대문에 매다는 공방 장식과 내 한복에만 달리는 주머니. 마을과 주머니 앱은 따로 배포한다.
 import * as T from 'three';
 import { Bag } from './kit.js';
-import { HOUSES, yardLevel, S, rng } from './land.js';
+import { HOUSES, yardLevel, S, rng, THREADS, floor } from './land.js';
 
 const TAU = 2 * Math.PI, gold = 0xffcb62;
 // 주머니 앱의 plan, art, ram에서 같은 순서의 팔레트와 자수 원본만 가져왔다.
@@ -73,11 +73,20 @@ function sign(root) {
 }
 
 // One batch for the carved board, iron hooks, pleated silk lamps, ribs and tassels.
-function facade(root) {
+function facade() {
   const b=new Bag(), ink=0x362031;
-  b.box(2.2,.58,.16,{y:2.66,z:.98,c:0x702d21});
+  b.box(2.2,.58,.16,{y:2.66,z:.98,c:0x702d21,k:3});
+  // Bevelled brass edge, carved cedar uprights and pegged collars.
+  for(const y of [2.36,2.96])b.box(2.25,.036,.2,{y,z:.98,c:gold});
   for(const s of [-1,1]) {
     const x=s*1.12,z=.38;
+    b.box(.264,2.42,.264,{x:s*1.5,y:1.22,c:0x8c3b28,k:3});
+    for(const y of [.18,.225,2.13,2.25]){
+      b.box(.29,.041,.29,{x:s*1.5,y,c:gold});
+      b.ball(.025,.025,.017,8,{x:s*1.5,y,z:.15,c:ink});
+    }
+    b.box(.26,.18,.123,{x:s*1.5,y:2.19,z:.14,c:0x275346,k:3});
+    b.box(.068,.068,.032,{x:s*1.5,y:2.19,z:.21,rz:TAU/8,c:gold});
     b.box(.08,.09,.44,{x:s*.78,y:2.56,z:.75,c:ink});
     b.tube([[x,2.61,z],[x,2.21,z]],.014,5,{c:gold});
     b.at(x,1.94,z);
@@ -107,9 +116,9 @@ function facade(root) {
 // Gathered mouth, rounded gusset. Keeping the embroidery in local xy rather than
 // polar UVs prevents the outer ring from narrowing with the shoulder.
 function pouch(small) {
-  const b=new Bag(), n=small?24:48, flat=new T.Vector3(1,1,.67);
+  const b=new Bag(), n=small?32:80, flat=new T.Vector3(1,1,.67);
   const profile=[[0,-.46],[.23,-.45],[.39,-.4],[.49,-.28],[.51,-.12],[.48,.03],[.38,.19],[.256,.287],[.25,.335],[.336,.46],[.365,.495],[.286,.475],[.16,.36],[0,.35]];
-  const ripple=(t,h)=>Math.cos(8*t)*(.025+.12*S(.33,.77,h));
+  const ripple=(t,h)=>Math.cos(8*t+.6*h)*(.012+.13*S(.33,.77,h))+.023*Math.cos(16*t)*S(.36,.63,h);
   b.lathe(profile,n,{s:flat,k:1,wave:ripple});
   for(const [r,y] of [[.27,.3],[.27,.335],[.368,.49]]){
     b.lathe([[r-.008,y-.018],[r+.026,y],[r+.007,y+.018]],n,{s:flat,c:gold,wave:t=>ripple(t,y>.4?.78:.56)});
@@ -118,47 +127,95 @@ function pouch(small) {
     const a=.31*s;
     b.tube([[a,.31,0],[s*.42,.41,.04],[s*.51,.39,.02],[s*.48,.32,0],[s*.3,.3,0],[s*.49,.19,.06],[s*.55,.026,.04]],.019,6,{c:gold});
     b.ball(.047,.055,.047,8,{x:s*.55,y:0,z:.04,c:0x41d8b3});
-    b.lathe([[.055,-.2],[.026,-.047],[.044,-.034],[0,-.02]],8,{x:s*.55,z:.04,c:gold});
+    b.lathe([[.052,-.21],[.026,-.067],[.044,-.038],[0,-.02]],12,{x:s*.55,z:.04,c:gold});
+    if(!small)for(let j=0;j<15;j++){
+      const a=TAU*j/15,dx=Math.cos(a),dz=Math.sin(a);
+      b.tube([[.55*s+dx*.027,-.075,.04+dz*.027],[.55*s+dx*.048,-.20,.04+dz*.048],
+        [.565*s+dx*.064,-.29+.015*Math.sin(5*a),.048+dz*.06]], [.01,.009,.004],4,{c:j%2?0xf8a131:0xffe38a});
+    }
   }
   if(small)b.tube([[0,.33,0],[-.22,.64,-.24],[-.48,.68,-.52]],.034,5,{c:gold});
   return b.geo();
 }
 
-// Shared satin highlights and gilding, without extra scene lights or shadow passes.
+// The village renderer works in display values. Light in local space so that
+// turning the camera moves the silk glints but never moves a lantern's pool.
 function finish(map) {
   return new T.ShaderMaterial({uniforms:{cloth:{value:map}},side:T.DoubleSide,
     vertexShader:`attribute vec4 aCol; attribute float aKind;
-      varying vec3 col,n,p; varying float kind;
-      void main(){col=aCol.rgb;kind=aKind;n=normalMatrix*normal;p=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`uniform sampler2D cloth; varying vec3 col,n,p; varying float kind;
+      varying vec3 col,n,p,view; varying float kind;
+      void main(){col=aCol.rgb;kind=aKind;n=normal;p=position;
+        vec4 v=modelViewMatrix*vec4(position,1.);
+        view=(-v.xyz)*mat3(modelViewMatrix);gl_Position=projectionMatrix*v;}`,
+    fragmentShader:`uniform sampler2D cloth; varying vec3 col,n,p,view; varying float kind;
+      float shine(vec3 N,vec3 H,float width){return pow(clamp(dot(N,H),0.,1.),width);}
       void main(){
-        vec3 N=normalize(n);float rim=1.-abs(N.z);
-        float key=max(dot(N,vec3(-.42,.55,.72)),0.);
-        vec3 color=col*(.62+.48*key)+vec3(.19,.14,.06)*pow(key,10.);
-        if(kind>1.5) color=col*(.85+.4*abs(N.z))+vec3(.31,.32,.17)*pow(abs(N.z),6.);
-        else if(kind>.5){
-          vec2 st=vec2(p.x*sign(p.z),p.y)+vec2(.5);
+        vec3 N=normalize(n),V=normalize(view),L=normalize(vec3(-.48,.7,.64));
+        vec3 H=normalize(V+L),warm=vec3(1.,.66,.31),cool=vec3(.61,.79,1.);
+        float rim=1.-min(1.,abs(dot(N,V)));
+        float key=max(dot(N,L),0.);
+        vec3 toLamp=vec3(1.12-abs(p.x),1.94-p.y,.38-p.z);
+        float falloff=1./(1.+5.*dot(toLamp,toLamp));
+        vec3 color;
+        if(kind>2.5){
+          float u=p.y*9.+sin(p.x*3.);
+          float grain=sin(278.*p.x+1.4*sin(u)+.55*cos(1.8*u));
+          color=col*(.42+.26*key+.08*grain)+warm*falloff*.6;
+        }else if(kind>1.5){
+          // Lamp silk darkens at each iron rib and where the caps overlap.
+          float rib=pow(.5+.5*cos(12.*atan(toLamp.x,toLamp.z)),10.);
+          float flame=exp(-17.*toLamp.y*toLamp.y)*(1.-.48*rim);
+          color=col*(.56+.65*flame)+warm*flame*.61-vec3(.11*rib);
+        }else if(kind>.5){
+          vec2 st=vec2(p.x*sign(p.z),p.y)+.5;
           vec3 silk=texture2D(cloth,st).rgb;
-          float pleat=cos(8.*atan(p.x,p.z))*(.045+.15*smoothstep(.1,.32,p.y));
-          color=silk*(.67+.45*key+pleat)+vec3(1.,.74,.55)*(.21*pow(key,12.)+.26*rim*rim);
+          float a=atan(p.x,p.z+.0001),gather=smoothstep(-.12,.32,p.y);
+          float crease=cos(8.*a+.33);
+          N=normalize(N+vec3(cos(a),0.,-sin(a))*sin(8.*a+.33)*(.05+.49*gather));
+          float ao=1.-.26*gather*(1.-crease)-.32*exp(-680.*(p.y-.268)*(p.y-.268));
+          vec3 tangent=normalize(vec3(N.z,.001,-N.x));
+          float band=exp(-15.*pow(abs(dot(tangent,H)),2.))*shine(N,H,5.);
+          float light=max(0.,dot(N,L));
+          vec3 side=normalize(vec3(sign(p.x),.2,.47));
+          color=silk*(.55+.5*light+.15*max(dot(N,side),0.))*ao;
+          color+=warm*(.23*band+.17*shine(N,H,33.))+.26*cool*rim*rim;
+        }else{
+          // Polished brass, tiny jade drops and lamp wire.
+          float strip=shine(N,H,42.)+.58*shine(N,normalize(V+vec3(.93,.1,.36)),78.);
+          color=col*(.52+.57*key+.22*rim+.28*falloff)+vec3(1.,.91,.64)*strip;
         }
         gl_FragColor=vec4(color,1.);
       }`});
 }
 function embroidery(size) {
   const g=tile(size),map=new T.CanvasTexture(g.canvas);
-  function paint(s,m,t) {
+  function paint(s,m,t,count=0,tree=false,rise=false) {
     g.save();g.scale(size/256,size/256);g.fillStyle=silk[s];g.fillRect(0,0,256,256);
+    // Bake the loom pattern once per design. Mipmaps filter it at walking distance.
+    g.fillStyle='#fff6dd13';
+    for(let i=0;i<256;i+=2){g.fillRect(i,0,.5,256);g.fillRect(0,i,256,.5)}
     g.translate(128,151);g.lineWidth=2;g.strokeStyle='#ffce74';
     for(const y of [-118,-111,72,77])g.strokeRect(-135,y,270,1);
     for(const x of [-93,93]) for(const y of [-45,3,49]) {
-      g.save();g.translate(x,y);g.scale(.44,.44);stitch(g,5,'#ffd58f');g.restore();
+      g.save();g.translate(x,y);g.scale(.40,.40);stitch(g,4,'#ffd58f');g.restore();
     }
     const k=m===0?1:1.39;
     if(m!==0) {circle(g,0,0,68);circle(g,0,0,65)}
-    g.scale(k,k);g.shadowColor='#351229';g.shadowBlur=3;g.shadowOffsetY=2;
-    stitch(g,m,thread[t]);g.restore();map.needsUpdate=true;
+    g.save();g.scale(k,k);g.shadowColor='#351229';g.shadowBlur=3;g.shadowOffsetY=2;
+    stitch(g,m,thread[t]);g.restore();
+    // A graduated arc of cloisonné stitches. Only count and the two boolean
+    // keepsakes change these marks. Never pass letter or wish text to the loom.
+    for(let i=0;i<count;i++){
+      const a=(i-3)*.384,x=87*Math.sin(a),y=78*Math.cos(a)-1;
+      g.save();g.translate(x,y);g.rotate(-a);circle(g,0,0,14,'#521728');
+      g.lineWidth=2;circle(g,0,0,13);g.scale(.23,.23);
+      stitch(g,[2,7,1,16,5,17,6][i],'#ffeca4');g.restore();
+    }
+    for(const [x,on,shape] of [[-47,tree,5],[47,rise,10]])if(on){
+      g.save();g.translate(x,-78);circle(g,0,0,18,'#7a1930');circle(g,0,0,17);
+      g.scale(.34,.34);stitch(g,shape,'#ffedb9');g.restore();
+    }
+    g.restore();map.needsUpdate=true;
   }
   paint(0,0,0);return {map,paint};
 }
@@ -182,7 +239,7 @@ function lights(root) {
     geo.instanceCount=low?16:n;
     for(let i=2;i<geo.instanceCount;i++){
       const h=(i*.618+t*.32)%1,a=i*2.4+t*.67;
-      data.setXYZW(i,.74*Math.cos(a),1.21+h*1.22,-1.07+.54*Math.sin(a),(.05+.11*(i%4)/3)*Math.sin(h*Math.PI));
+      data.setXYZW(i,.42+.74*Math.cos(a),1.21+h*1.22,-.74+.54*Math.sin(a),(.05+.11*(i%4)/3)*Math.sin(h*Math.PI));
     }
     data.needsUpdate=true;
   };
@@ -287,35 +344,79 @@ function welcome(world,calm) {
   };
 }
 
+// A fine gold cord with a travelling glint; no markers, forced motion or
+// gameplay collision. Only the near route draws, and both retire on pickup.
+function spunGold(scene) {
+  const time={value:0},mat=new T.ShaderMaterial({uniforms:{time},side:T.DoubleSide,
+    vertexShader:`varying vec2 thread;
+      void main(){thread=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform float time;varying vec2 thread;
+      void main(){float wave=fract(thread.y*.24-time*.43);
+        float flash=smoothstep(.74,1.,wave);float twist=.09*sin(18.*thread.y+thread.x*6.28);
+        gl_FragColor=vec4(vec3(1.,.71,.22)+vec3(flash*.5+twist),1.);}`});
+  const routes=THREADS.map(path=>{
+    const b=new Bag();
+    b.tube(path.map(([x,z],i)=>[x,floor(x,z)+.115+.024*Math.cos(.6*i),z]),.027,6);
+    return add(scene,new T.Mesh(b.geo(),mat),'first blessing thread');
+  });
+  return (me,t,on)=>{
+    time.value=t;
+    for(const m of routes){const sphere=m.geometry.boundingSphere;m.visible=on&&sphere.center.distanceTo(me)<sphere.radius+7}
+  };
+}
+
+// Feathered patches laid on the actual snow surface, not a full-screen effect.
+function lamplight(scene,x,z){
+  const b=new Bag();
+  b.sheet(20,16,(u,v)=>{
+    const a=x+5*(v-.5),c=z+5*(u-.5);
+    return [a,floor(a,c)+.023,c,u,v];
+  },1);
+  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`varying vec2 st;
+      void main(){st=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 st;
+      void main(){vec2 d=vec2(abs(st.x)-.224,st.y-.076);
+        float pools=exp(-35.*dot(d,d));float shade=exp(-130.*dot(st,st));
+        gl_FragColor=vec4(mix(vec3(1.,.55,.17),vec3(.12,.04,.11),shade),.47*pools+.38*shade);}`});
+  return add(scene,new T.Mesh(b.geo(),mat),'lantern reflections in snow');
+}
+
 export function makeWorkshop(world,calm) {
   const o=HOUSES[4],gate=o.d/2+3.9;
   const root=add(world.scene,new T.Group(),'silk workshop',o.x+Math.sin(o.ry)*gate,yardLevel(o),o.z+Math.cos(o.ry)*gate);
   root.rotation.y=o.ry;
-  const fixed=finish(embroidery(512).map),custom=embroidery(256);
+  const custom=embroidery(512),fixed=finish(custom.map);
+  const groundLight=lamplight(world.scene,root.position.x,root.position.z),guide=spunGold(world.scene);
   add(root,new T.Mesh(facade(),fixed),'cheongsa lantern pair & silk bolts');sign(root);
-  const show=add(root,new T.Mesh(pouch(false),fixed),'floating silk pouch',0,1.86,-1.07);
-  show.scale.setScalar(1.12);
+  const show=add(root,new T.Mesh(pouch(false),fixed),'floating silk pouch',.42,1.86,-.74);
+  show.scale.setScalar(1.25);
   const sparkle=lights(root),greet=welcome(world,calm);
   // The local walker is first in the folk batch. Read its actual vertical pose
   // (including bows and jumps) without adding anything to the shared player state.
   const pose=world.scene.children.find(m=>m.geometry?.attributes.aPc)?.geometry.attributes.aPc;
   const self=add(world.scene,new T.Group(),'local pouch attachment');self.visible=false;
-  const hip=add(self,new T.Mesh(pouch(true),finish(custom.map)),'local hip pouch');
-  hip.scale.setScalar(.33);
+  const hip=add(self,new T.Mesh(pouch(true),fixed),'local hip pouch');
+  hip.scale.setScalar(.38);
   let key=-1;
-  function update(me,now,active,design,elapsed) {
+  function update(me,now,active,design,elapsed,count,tree,rise,guideOn) {
     const low=world.level>=3,t=calm?0:now,dist=world.camera.position.distanceToSquared(root.position);
     root.visible=dist<(low?20*20:42*42);
+    groundLight.visible=root.visible&&dist<18*18;
+    guide(me,t,active&&guideOn&&!count);
     if(root.visible){
       show.position.y=1.86+.055*Math.sin(t*1.85);show.rotation.y=.29*Math.sin(t*.83);
       show.rotation.z=.044*Math.sin(t*1.32);const dots=root.getObjectByName('cheongsa glow & gold sparks');
       dots.visible=dist<(low?12*12:22*22);if(dots.visible)sparkle(t,low);
     }
-    self.visible=!!(active&&design);
-    greet(design?.wishes?.[0]??5,self.visible?elapsed:99,low);
+    self.visible=!!(active&&(design||count||tree||rise));
+    greet(design?.wishes?.[0]??5,active&&design?elapsed:99,low);
+    const {silk:s=0,mark:m=0,tint:c=0}=design||{};
+    const id=(s*256+m*8+c)*32+count+(tree?8:0)+(rise?16:0);
+    if(key!==id){
+      key=id;custom.paint(s,m,c,count,tree,rise);hip.userData={silk:s,mark:m,tint:c};
+    }
     if(!self.visible)return;
-    const {silk:s,mark:m,tint:c}=design,id=s*256+m*8+c;
-    if(key!==id){key=id;custom.paint(s,m,c);hip.userData={silk:s,mark:m,tint:c}}
     self.position.set(me.x,me.y,me.z);self.rotation.y=me.ry;self.scale.setScalar(me.s??1.08);
     const step=calm?0:Math.min(1,me.speed/4)*Math.sin(me.phase),bend=pose?.getX(0)??0;
     hip.position.set(-.307,Math.max(.18,.35-bend),-.235+.026*step);

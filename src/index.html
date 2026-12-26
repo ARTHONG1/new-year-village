@@ -28,7 +28,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
 #look .group{display:flex;align-items:center;gap:10px;margin:0 0 10px}#look .group>span{flex:none;width:46px;font-size:15px;color:var(--soft)}.dots{display:grid;grid-template-columns:repeat(8,1fr);flex:1;max-width:330px}.dots button{height:40px;padding:0;display:grid;place-items:center}.dots i{width:27px;height:27px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}.dots button[aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:3px}.words{display:flex;flex-wrap:wrap;gap:6px}.words button{height:38px;padding:0 11px;border:1px solid #c9b8a0;border-radius:4px;font-size:15px;white-space:nowrap}.words button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}#look .row{margin-top:14px}#look .row .main{flex:1}.sheet .line{background:none;border-color:#8b7966;color:var(--ink)}
 /* 마을 */
 .pad{position:absolute;inset:0;margin:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#town button{background:#0a1020c4}@media (max-width:480px){#people{max-width:116px;text-align:right}}#chip{position:absolute;left:12px;top:12px;max-width:min(calc(100% - 146px),360px);padding:10px 14px;background:#0a1020c4;border-radius:6px;font-size:15px;line-height:1.45}#chip button{display:block;background:none!important;color:var(--gold);text-decoration:underline;text-underline-offset:4px;padding:6px 0 2px;min-height:38px;font-size:15px}.holding #chip{display:none}
+#town button{background:#0a1020c4}@media (max-width:480px){#people{max-width:116px;text-align:right}}#chip{position:absolute;left:12px;top:12px;max-width:min(calc(100% - 146px),360px);padding:10px 14px;background:#0a1020c4;border-radius:6px;font-size:15px;line-height:1.45}#chip #jump{display:block;background:none;color:var(--gold);text-decoration:underline;text-underline-offset:4px;padding:6px 0 2px;min-height:38px;font-size:15px}.holding #chip{display:none}
 #go{position:absolute;right:64px;top:12px;height:44px;padding:0 14px;border-radius:22px;font-size:15px}#where,#moves{position:absolute;display:none;flex-direction:column;background:#0a1020ea;border-radius:6px;overflow:hidden}#where.on,#moves.on{display:flex}#where,#moves{z-index:3}#where{right:12px;top:64px;width:158px}#where button,#moves button{background:none!important;height:46px;padding:0 16px;text-align:left;font-size:16px}#where button+button,#moves button+button{border-top:1px solid #f6efe21f}#people{position:absolute;right:14px;top:64px;font-size:14px;text-shadow:0 1px 6px #000,0 0 2px #000}#where.on+#people{display:none}
 #stick{position:absolute;left:20px;bottom:calc(var(--bar,0px) + 22px);width:124px;height:124px;border-radius:50%;background:#0a102066;border:1px solid #f6efe24d;touch-action:none;display:none}.touch #stick{display:block}#stick i{position:absolute;left:36px;top:36px;width:50px;height:50px;border-radius:50%;background:#f6efe2d9;pointer-events:none}
 #hand{position:absolute;right:14px;bottom:calc(var(--bar,0px) + 22px);display:flex;flex-direction:column;align-items:flex-end;gap:10px}#hand>div{display:flex;gap:10px}#hop,#more{width:54px;height:54px;border-radius:50%;font-size:15px}#act{min-height:58px;min-width:118px;padding:0 20px;border-radius:29px;font-size:17px;font-weight:700}#town #act.hot{background:var(--red)}#act kbd{font:inherit;font-weight:400;font-size:13px;opacity:.75;margin-left:8px}.touch #act kbd{display:none}#moves{right:14px;bottom:calc(var(--bar,0px) + 156px);width:158px}
@@ -76,15 +76,30 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
 @media (max-width:310px),(min-aspect-ratio:1/1) and (max-width:810px){.dots{grid-template-columns:repeat(4,1fr)}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 #where{max-height:calc(100% - 76px);overflow-y:auto}#where button{flex:none}
-#chip #gift{display:flex;align-items:center;gap:6px;text-decoration:none;border-top:1px solid #ffda9738;margin-top:3px;padding:4px 0 0;font-size:14px;color:#ffe0a3}
-#tally{font-size:12px;font-variant-numeric:tabular-nums;color:#ffefcf;background:#8a2a24;border:1px solid #d7aa70;border-radius:16px;padding:2px 7px}
+#town #chip{border:1px solid #f2d09e59;border-radius:13px;background:linear-gradient(145deg,#172431ef,#0c1423e6);box-shadow:0 4px 14px #090a1826;padding:9px 12px;color:#fff6e3}
+#chip #hint{display:block;font-size:14px;line-height:1.4;color:#f0d2a6}
+#nearby{display:none}.atelier #nearby{display:block;font-weight:700;letter-spacing:.04em;color:#ffe4a9}
+#progress{display:block;font-size:14px;margin:3px 0;line-height:1.45;font-variant-numeric:tabular-nums}
+#tally{color:#ffdc8f}#progress small{display:block;font-size:13px;color:#f3ebde}
+#threadwork{display:inline-flex;align-items:center;gap:4px;margin-left:10px}
+#threadwork i{width:6px;height:6px;transform:rotate(45deg);border:1px solid #eeb56799;border-radius:1px}
+#threadwork .won{background:#ffda82;border-color:#ffe5aa;box-shadow:0 0 5px #feb34280}
+#town #gift{display:block;min-height:48px;border-radius:24px;width:100%;margin-top:7px;background:linear-gradient(160deg,#b13f2a,#871e21);border:1px solid #f4cd8f;box-shadow:inset 0 1px 1px #ffd5794d,0 2px 4px #08061470;font-size:16px;font-weight:700;color:#fff4d8;padding:5px 10px}
+#town #gift:hover,#town #gift:focus-visible{background:#b7432a}
+#town #gift:active{box-shadow:inset 0 3px 7px #560f10}
+#town.atelier #fun{background:#0a1020db;border:1px solid #f6efe236}
+#town.atelier #act{display:none}
+#town.celebrate #chip{display:none!important}
+@media(max-height:700px), (max-width:340px){#town.atelier #hint{display:none}#town.atelier #chip{padding:6px 9px}#town.atelier #gift{margin-top:4px}}
 #complete{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);width:min(350px,91%);max-height:88%;overflow:auto;pointer-events:auto;text-align:center;border-radius:12px;padding:16px 14px;background:linear-gradient(150deg,#193538f7,#102229fc);color:#fff4d8;box-shadow:0 8px 50px #0006,inset 0 0 0 3px #192628,inset 0 0 0 4px #cca46b;z-index:2;word-break:keep-all}
 #complete span{display:block;color:#ffd98f;font-size:27px}#complete strong{display:block;font-size:19px;line-height:1.55;margin:6px auto;max-width:258px}#complete small{display:block;margin-bottom:14px;color:#e9cb98;font-size:13px}
-#complete button{min-height:44px;border-radius:24px;padding:0 12px;font-size:15px}#complete #giftAll,#after #giftSun{background:linear-gradient(110deg,#842b21,#a7422d);color:#ffe9bf;border:1px solid #efc788}
+#complete button{min-height:48px;border-radius:24px;padding:0 12px;font-size:15px}#complete #giftAll,#after #giftSun{background:linear-gradient(110deg,#842b21,#a7422d);color:#ffe9bf;border:1px solid #efc788}
 .playing #complete,.holding #complete{display:none}
 @media(max-width:540px){#after{gap:6px;display:grid;grid-template-columns:repeat(3,1fr);padding:0 10px;bottom:max(8px,env(safe-area-inset-bottom))}#after button{min-height:40px;padding:0 2px;font-size:14px}#after #giftSun{grid-column:1/-1;font-size:15px}}
-@media(max-width:359px){#chip{padding:7px 9px}#chip #gift{font-size:13px;flex-wrap:wrap;gap:3px}#act.hot{font-size:14px;padding:0 9px}}
-@media(max-height:430px){#chip{padding:5px 10px}#chip button{display:inline-flex;align-items:center;padding:0}#chip #gift{display:inline-flex;margin:0 0 0 8px;padding:0;border:0}#hint{display:block}.making #chip{top:5px;padding:0 9px}.making #hint{display:inline-block;vertical-align:middle}.making #chip #gift{vertical-align:middle}#after{gap:6px;padding:0 6px}#after button{padding:0 7px;font-size:14px;min-height:42px}}
+@media(max-width:359px){#town #chip{padding:7px}#town #gift{font-size:14px;padding:4px}#chip #hint,#progress small{font-size:12px}#threadwork{gap:3px;margin-left:6px}#threadwork i{width:5px;height:5px}#act.hot{font-size:14px;padding:0 9px}}
+@media(max-width:310px){#people{max-width:100px}#town #chip{max-width:calc(100% - 136px);padding:6px 5px}#threadwork{display:none}#town #gift{font-size:13px;letter-spacing:-.03em}#progress small{letter-spacing:-.04em}}
+@media(max-height:480px) and (min-aspect-ratio:1/1){#town #chip{padding:5px 9px;top:6px}#chip #hint{font-size:13px}#town #gift{font-size:14px;padding:0 9px;margin-top:3px}#after{gap:6px;padding:0 6px}#after button{padding:0 7px;font-size:14px;min-height:42px}
+.making #town #chip{display:flex;align-items:center;gap:10px;padding:0 8px}.making #town #gift{margin:0;width:auto;min-height:42px}.making #nearby{display:none}.making #progress{margin:0}.making #threadwork{display:none}.making #progress small{font-size:12px}.making #chip #hint{white-space:nowrap}.making.holding #town #chip{display:none}}
 </style>
 </head>
 <body>
@@ -101,7 +116,12 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
     <div class="group"><span id="l4">머리</span><div id="hats" class="words" role="group" aria-labelledby="l4"></div></div>
     <div class="row"><button id="any" class="line" type="button">아무거나</button><button id="wear" class="main" type="button">이대로 입기</button></div></div></section>
   <section id="town" class="layer"><div class="pad">
-    <div id="chip"><span id="hint"></span><button id="jump" type="button"></button><button id="gift" type="button">복주머니 선물하기 <b id="tally">0/7</b></button></div>
+    <div id="chip">
+      <span id="nearby">복주머니 만들기</span><span id="hint"></span>
+      <span id="progress" role="status">모은 복 <b id="tally">0/7</b><span id="threadwork" aria-hidden="true"></span><small>지금도 선물할 수 있어요</small></span>
+      <button id="gift" type="button" aria-describedby="progress">복주머니 선물하기</button>
+      <button id="jump" type="button"></button>
+    </div>
     <div id="tool" role="group" aria-labelledby="name"><b id="name"></b><div id="hues" role="group" aria-label="색"></div><div role="group" aria-label="크기"><button id="less" type="button" aria-label="작게">−</button><output id="big"></output><button id="plus" type="button" aria-label="크게">+</button></div><div><button id="turn" type="button">돌리기</button><button id="move" type="button">옮기기</button><button id="drop" type="button">빼기</button></div></div>
     <button id="go" type="button" aria-expanded="false" aria-controls="where">이동</button><div id="where"></div><span id="people" role="status"></span>
     <button id="fun" type="button">전통놀이</button>

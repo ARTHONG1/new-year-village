@@ -89,6 +89,34 @@ await test('걸어서 정자까지', async o => { // 길을 따라 실제로 걸
   const r = await p.evaluate(async () => { const v = village, path = v.L.PATHS[0]; let i = 1; const t = performance.now(); while (i < path.length && performance.now() - t < 90000) { const [x, z] = path[i]; if (Math.hypot(v.me.x - x, v.me.z - z) < 1.6) { i++; continue; } if (!v.me.goal) v.me.walkTo(x, z); await new Promise(r => setTimeout(r, 60)); } return { i, n: path.length, sec: (performance.now() - t) / 1000, lead: Math.hypot(v.lead.x - v.me.x, v.lead.z - v.me.z) }; }); must(r.i === r.n, `길 ${r.i}/${r.n}에서 멈춤`); must(r.lead < 12, `앞장선 사람과 ${r.lead.toFixed(1)}m 떨어짐`); console.log(`  정자까지 ${r.sec.toFixed(0)}초`); await p.waitForTimeout(300); must((await p.textContent('#act')).includes('해돋이'), '도착했는데 해돋이 단추가 없음');
 });
 await test('종과 풍등과 불꽃과 세배', async o => { const p = await o(); await p.click('#roam'); await p.at('town'); await p.waitForTimeout(700); await p.click('#go'); await p.click('#where button:has-text("종")'); await p.waitForTimeout(700); await p.click('#act'); await p.waitForFunction(() => village.me.sign === 4, null, { timeout: 6000 }); await p.waitForTimeout(6500); for (const n of ['세배하기', '손 흔들기', '풍등 날리기', '불꽃 쏘기']) { await p.click('#more'); await p.click(`#moves button:has-text("${n}")`); await p.waitForTimeout(4200); } await p.click('#hop'); await p.waitForTimeout(150); must(await p.evaluate(() => !village.me.ground), '뛰지 않음'); });
+await test('복주머니 공방 · 금실과 자수', async o => {
+  const p = await o({...PHONE, reducedMotion:'reduce'}, {url:SOLO+'#v1.221hz'});
+  await p.at('town');
+  const thread = () => p.evaluate(() => village.world.scene.children.some(m=>m.name==='first blessing thread' && m.visible));
+  const gift = p.getByRole('button',{name:'복주머니 선물하기',exact:true});
+  must(await gift.count()===1 && await p.isVisible('#town.atelier #gift') && !await p.isVisible('#act'), '공방 선물 단추 중복');
+  for(const [width,height] of SIZES){
+    await p.setViewportSize({width,height}); await p.waitForTimeout(120);
+    const errors=await p.evaluate(audit);must(!errors.length,`${width}×${height} ${errors.join(', ')}`);
+    await gift.click({trial:true,timeout:3000});
+  }
+  await p.setViewportSize({width:360,height:640});
+  must(await thread(), '첫 금실이 없음');
+  await p.click('#go'); must(await p.isVisible('#where #jump'),'기존 카드 메뉴 누락');
+  await p.click('#where button:has-text("금실 끄기")');
+  await p.waitForFunction(()=> !village.world.scene.children.some(m=>m.name==='first blessing thread' && m.visible));
+  await p.click('#go');await p.click('#where button:has-text("금실 켜기")');
+  const texture=()=>p.evaluate(()=>village.world.scene.getObjectByName('local hip pouch').material.uniforms.cloth.value.version);
+  let version=await texture();
+  for(let i=0;i<7;i++){
+    await p.evaluate(i=>{const q=village.L.POUCHES[i];village.me.put(q.x,q.z,0)},i);
+    await p.waitForFunction(n=>document.getElementById('tally').textContent===n+'/7',i+1);
+    const next=await texture();must(next>version && !await thread(),'자수 또는 금실 갱신 실패');version=next;
+  }
+  must(await gift.count()===1 && await p.isVisible('#giftAll'),'완성 선물 단추 중복');
+  await p.click('#later');await p.reload();await p.at('town');
+  must(await p.textContent('#tally')==='7/7' && !await thread(),'수집 복구 실패');
+});
 await test('잘린 링크', async o => { const p = await o(), u = await address(p, CARD); for (const cut of [u.slice(0, -5), u.slice(0, -40), u + 'x', u.split('#')[0] + '#%%%']) { await p.goto('about:blank'); await p.goto(cut); await p.ready(); must(await p.evaluate(() => village.screen === 'home') && (await p.textContent('#lead')).includes('잘렸어요'), '안내가 없음'); } });
 await test('한도까지 채운 카드', async o => {
   const p = await o(), items = Array.from({ length: 24 }, (_, i) => [i % 10, i % 6, 60 + i % 6 * 24, 60 + (i / 6 | 0) * 24, i % 16, i % 3]);
