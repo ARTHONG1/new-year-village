@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>새해 마을에서 보내는 카드</title>
 <meta name="description" content="새해 카드를 써서 카톡으로 보내세요. 받은 사람은 링크를 누르면 바로 볼 수 있어요. 가입도 설치도 없어요.">
@@ -74,6 +75,16 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
 @media (max-width:359px){#after{gap:6px;padding:0 8px}#after button{flex:1;padding:0 2px;font-size:14px}.main{padding:0 20px}#act{min-width:104px;padding:0 14px}}
 @media (max-width:310px),(min-aspect-ratio:1/1) and (max-width:810px){.dots{grid-template-columns:repeat(4,1fr)}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
+#where{max-height:calc(100% - 76px);overflow-y:auto}#where button{flex:none}
+#chip #gift{display:flex;align-items:center;gap:6px;text-decoration:none;border-top:1px solid #ffda9738;margin-top:3px;padding:4px 0 0;font-size:14px;color:#ffe0a3}
+#tally{font-size:12px;font-variant-numeric:tabular-nums;color:#ffefcf;background:#8a2a24;border:1px solid #d7aa70;border-radius:16px;padding:2px 7px}
+#complete{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);width:min(350px,91%);max-height:88%;overflow:auto;pointer-events:auto;text-align:center;border-radius:12px;padding:16px 14px;background:linear-gradient(150deg,#193538f7,#102229fc);color:#fff4d8;box-shadow:0 8px 50px #0006,inset 0 0 0 3px #192628,inset 0 0 0 4px #cca46b;z-index:2;word-break:keep-all}
+#complete span{display:block;color:#ffd98f;font-size:27px}#complete strong{display:block;font-size:19px;line-height:1.55;margin:6px auto;max-width:258px}#complete small{display:block;margin-bottom:14px;color:#e9cb98;font-size:13px}
+#complete button{min-height:44px;border-radius:24px;padding:0 12px;font-size:15px}#complete #giftAll,#after #giftSun{background:linear-gradient(110deg,#842b21,#a7422d);color:#ffe9bf;border:1px solid #efc788}
+.playing #complete,.holding #complete{display:none}
+@media(max-width:540px){#after{gap:6px;display:grid;grid-template-columns:repeat(3,1fr);padding:0 10px;bottom:max(8px,env(safe-area-inset-bottom))}#after button{min-height:40px;padding:0 2px;font-size:14px}#after #giftSun{grid-column:1/-1;font-size:15px}}
+@media(max-width:359px){#chip{padding:7px 9px}#chip #gift{font-size:13px;flex-wrap:wrap;gap:3px}#act.hot{font-size:14px;padding:0 9px}}
+@media(max-height:430px){#chip{padding:5px 10px}#chip button{display:inline-flex;align-items:center;padding:0}#chip #gift{display:inline-flex;margin:0 0 0 8px;padding:0;border:0}#hint{display:block}.making #chip{top:5px;padding:0 9px}.making #hint{display:inline-block;vertical-align:middle}.making #chip #gift{vertical-align:middle}#after{gap:6px;padding:0 6px}#after button{padding:0 7px;font-size:14px;min-height:42px}}
 </style>
 </head>
 <body>
@@ -81,7 +92,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
   <div id="stage" aria-hidden="true"></div>
   <div id="over" aria-hidden="true"></div>
   <div id="wait" role="status"><i></i>마을에 불을 밝히고 있어요<small>기기에 따라 조금 더 걸려요</small></div>
-  <section id="home" class="layer"><div class="foot"><p id="till"></p><h1>새해 마을에서<br>보내는 카드</h1><p id="lead"></p><div class="pair"><button id="quick" class="main">카드 쓰기</button><button id="folk" class="line">전통놀이 하기</button><button id="start" class="line">마을 꾸미고 쓰기</button><button id="roam" class="line">둘러보기</button></div></div></section>
+  <section id="home" class="layer"><div class="foot"><p id="till"></p><h1>새해 마을에서<br>보내는 카드</h1><p id="lead"></p><div class="pair"><button hidden id="giftFlat" class="line">복주머니 선물하기</button><button id="quick" class="main">카드 쓰기</button><button id="folk" class="line">전통놀이 하기</button><button id="start" class="line">마을 꾸미고 쓰기</button><button id="roam" class="line">둘러보기</button></div></div></section>
   <section id="mail" class="layer"><div><h1 id="who"></h1><article id="letter"><canvas id="art" aria-hidden="true"></canvas><div><p id="mto"></p><p id="mtext"></p><p id="mfrom"><span id="mby"></span><i aria-hidden="true">福</i></p><p id="mhang"><b>새해 소원</b><span id="mwish"></span></p></div></article><div class="pair"><button id="rise" class="main" type="button">해돋이 보기</button><button id="enter" class="line" type="button">마을 걷기</button><button id="reply" class="line" type="button">나도 카드 쓰기</button></div></div></section>
   <section id="look" class="layer"><div class="sheet">
     <div class="group"><span id="l1">저고리</span><div id="tops" class="dots" role="group" aria-labelledby="l1"></div></div>
@@ -90,7 +101,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
     <div class="group"><span id="l4">머리</span><div id="hats" class="words" role="group" aria-labelledby="l4"></div></div>
     <div class="row"><button id="any" class="line" type="button">아무거나</button><button id="wear" class="main" type="button">이대로 입기</button></div></div></section>
   <section id="town" class="layer"><div class="pad">
-    <div id="chip"><span id="hint"></span><button id="jump" type="button"></button></div>
+    <div id="chip"><span id="hint"></span><button id="jump" type="button"></button><button id="gift" type="button">복주머니 선물하기 <b id="tally">0/7</b></button></div>
     <div id="tool" role="group" aria-labelledby="name"><b id="name"></b><div id="hues" role="group" aria-label="색"></div><div role="group" aria-label="크기"><button id="less" type="button" aria-label="작게">−</button><output id="big"></output><button id="plus" type="button" aria-label="크게">+</button></div><div><button id="turn" type="button">돌리기</button><button id="move" type="button">옮기기</button><button id="drop" type="button">빼기</button></div></div>
     <button id="go" type="button" aria-expanded="false" aria-controls="where">이동</button><div id="where"></div><span id="people" role="status"></span>
     <button id="fun" type="button">전통놀이</button>
@@ -100,6 +111,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
     <div id="moves"></div>
     <div id="hand"><div><button id="more" type="button" aria-expanded="false" aria-controls="moves">몸짓</button><button id="hop" type="button">뛰기</button></div><button id="act" type="button"><span></span><kbd>E</kbd></button></div></div>
     <div id="bar"><div id="shelf"></div><div class="row"><button id="deco" type="button" aria-expanded="false" aria-controls="shelf">꾸미기</button><button id="card" type="button">카드 쓰기</button></div></div>
+    <aside hidden id="complete" aria-live="polite"><span>福</span><strong>일곱 가지 복을 모두 모았어요! 소중한 사람에게 이 복을 나눠 주세요</strong><small>건강 · 웃음 · 재물 · 용기 · 사랑 · 행운 · 평안</small><button id="giftAll" type="button">복주머니 선물하기</button><button id="later" type="button">계속 걷기</button></aside>
     <div id="wishbox" role="dialog" aria-labelledby="wt"><form novalidate><h2 id="wt">소원 적기</h2><p id="ws"></p><input id="hang" autocomplete="off" enterkeyhint="done" aria-label="소원" placeholder="올해는 더 자주 웃기"><div class="row"><button id="shut" class="line" type="button">닫기</button><button class="main" type="submit">나무에 걸기</button></div></form></div>
     <div id="games" role="dialog" aria-labelledby="gt"><div><h2 id="gt">전통놀이</h2><ul id="glist"></ul><h3>지금 노는 사람</h3><div id="gnow"></div><div id="gfoot"><button id="gshut" class="line" type="button">닫기</button></div></div></div>
     <div id="pend" role="dialog" aria-labelledby="phead"><h2 id="phead"></h2><p id="ptext"></p><button id="pagain" class="main" type="button">한 번 더</button><div class="row"><button id="pother" class="line" type="button">다른 놀이</button><button id="pshut" class="line" type="button">마을 걷기</button></div></div></section>
@@ -111,7 +123,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
     <div class="row"><span id="count"></span><span id="warn" role="alert"></span><button class="main" type="submit">다 썼어요</button></div></form></section>
   <section id="done" class="layer"><div class="sheet"><h2>카드가 다 됐어요</h2><p id="said" role="status"></p><input id="link" readonly hidden aria-label="카드 주소"><button id="share" class="main">카드 보내기</button><div class="row"><button id="copy" class="line">링크 복사</button><button id="photo" class="line">사진으로 보내기</button></div><div class="row"><button id="peek" class="line">받는 화면 보기</button><button id="edit" class="line">글 고치기</button><button id="redo" class="line">마을 꾸미기</button></div></div><div id="shot" role="dialog" aria-label="카드 사진"><p>사진을 길게 눌러 저장한 뒤, 채팅방에 올리세요.</p><img id="shotpic" alt="새해 카드"><button id="shotoff" class="main" type="button">닫기</button></div></section>
   <section id="dawn" class="layer"><button id="skip" class="line" type="button">바로 펼치기</button></section>
-  <section id="read" class="layer"><div id="spoken" class="sr" aria-live="polite"></div><div id="after"><button id="again" class="line" type="button">해돋이 다시</button><button id="stay" class="line" type="button">더 둘러보기</button><button id="mine" class="main" type="button">나도 쓰기</button></div></section>
+  <section id="read" class="layer"><div id="spoken" class="sr" aria-live="polite"></div><div id="after"><button id="giftSun" class="line" type="button">복주머니 선물하기</button><button id="again" class="line" type="button">해돋이 다시</button><button id="stay" class="line" type="button">더 둘러보기</button><button id="mine" class="main" type="button">나도 쓰기</button></div></section>
   <div id="toast" role="status"></div>
   <div id="veil"></div>
   <button id="mute" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16M9 9l11-2"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/><path class="no" d="M3 3l18 18"/></svg><span>소리 켜기</span></button>
